@@ -44,12 +44,12 @@ bases/qualities and recruited-subset scope remain visible. No nested explorers.
 2. **Independent scientific engine and adapter — complete.** Extract baseline source/tests;
    add CLI import/query/serve, source provenance and ChromoSort decision linkage.
    Run transferred regressions and integration checks. Two independent reviews.
-3. **Coherent investigation workbench.** Oriented graph/whole assembly/reference,
+3. **Coherent investigation workbench — complete.** Oriented graph/whole assembly/reference,
    explicit physical ends, intervals/dotplots/local alignment, original reads,
    marker/copy/neighbor drill-down, evidence export and reversible proposals.
    Test stale-selection protection, missing evidence, bounded computation and
    browser navigation. Two independent reviews; repair actionable findings.
-4. **Authentic acceptance and handoff.** PI227687/Wm82.a6: ptg000031l component,
+4. **Authentic acceptance and handoff — complete.** PI227687/Wm82.a6: ptg000031l component,
    ptg000117l/243l/225l; utg005335l one-base difference; 15 C/T reads;
    utg001076l candidate and neighboring unitigs. Record commands, inputs, actual
    assertions, limitations and reviews. Run existing ChromoSort regression suite,
@@ -72,8 +72,8 @@ origin remains unresolved. Never turn this into automatic assignment/scaffolding
 
 ## Unresolved limits / completion record
 
-Pending discovery: exact authentic bundle paths, portable runtime dependencies,
-reference/manifest adapters, UI acceptance coverage and transfer checklist.
+Resolved through the milestone records below. Remaining deliberate scope limits
+are recorded in `docs/assembly-migration-checklist.md`.
 PanSpy's 241 backend tests and 11 focused browser checks are historical reference
 only; they do not validate this integration. Baseline has no selected project
 license: preserve owner-authorized migration attribution without inventing one.
@@ -94,3 +94,25 @@ competitions. Details and reproducible commands are in
 `docs/assembly-investigation-acceptance.md`. The interactive C/T signature search
 and independent whole-source alternative mapping have explicitly different scopes.
 UI acceptance and two independent UI reviews remain in progress.
+
+### Milestones 2–4 completion — 2026-10-24
+
+The workbench and real-data workflow are complete. Two independent UI reviews
+verified repairs for fresh-import preparation, stale parameter/restore responses,
+source-qualified candidate graphs, reference projection semantics, pagination,
+comparison-bound landmarks, and readable original-base/quality evidence. Native
+manifest reference imports now retain distinct reference frames and refuse stale
+bindings; their extents are never labeled exact base correspondence.
+
+Final validation: 406 current-working-tree Python tests, 14 synthetic browser
+checks, 8 authentic browser steps, full authentic API plus complete-source
+minimap2 acceptance, Ruff, smoke checks and package builds. Concurrent planner
+changes in this shared checkout were not included in migration commits.
+
+The durable project is outside Git/cloud sync at
+`~/Library/Application Support/ChromoSort/PI227687-investigation`, with four saved
+checkpoints and independent caches/receipts. `docs/assembly-migration-checklist.md`
+records transferred, deliberately deferred and historical-format/data dependencies.
+No PanSpy or PanSeer edits, data mutations, automatic assignments, scaffold joins,
+CI changes, remote pushes or releases were performed. The 15-read origin remains
+unresolved; the 8,674-base missing link is explicitly retained.

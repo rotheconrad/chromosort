@@ -87,6 +87,7 @@ def parse_generate_args(argv=None, prog=None, manual_task="general"):
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     ap.add_argument("--ref-fasta", help="Reference FASTA (or use --manifest).")
+    ap.add_argument("--investigation-url", help="Local chromo investigate serve launch URL with source selected; linked inputs must be bound.")
     ap.add_argument("--assignments", help="Optional matching sort assignment TSV for placement/ambiguity labels.")
     ap.add_argument(
         "--ref-fai",
@@ -587,6 +588,13 @@ def build_dashboard_data(args):
     from .manifest import resolve_manifest_args
     from .provenance import sha256_file
     from dataclasses import asdict
+    investigation_url = getattr(args, "investigation_url", None)
+    if investigation_url:
+        from urllib.parse import urlsplit, parse_qs
+        parsed = urlsplit(investigation_url)
+        fragment = parse_qs(parsed.fragment)
+        if parsed.scheme != "http" or parsed.hostname != "127.0.0.1" or not parsed.port or parsed.username or parsed.password or parsed.path not in ("", "/") or not fragment.get("token") or not fragment.get("source"):
+            raise ValueError("Use the loopback investigation launch URL with token and source")
     bundle = resolve_manifest_args(args, require_reference=True)
     alignment_path, alignment_format = alignment_source_from_args(args)
     ref_records, ref_by_name = (bundle.ref_records, bundle.ref_by_name) if bundle else read_fasta_lengths(args.ref_fasta, args.ref_fai)
@@ -671,6 +679,7 @@ def build_dashboard_data(args):
             "maxSegments": args.max_segments,
             "embedSequences": bool(args.embed_sequences),
             "suggestedOutputFasta": suggested,
+            "investigationUrl": investigation_url,
         },
         "stats": {
             "referenceSequences": len(ref_records),
@@ -1501,6 +1510,7 @@ label input, label select {
     <div class="plot-head">
       <div class="plot-title">
         <strong id="selectedName">No contig selected</strong>
+        <a id="investigateSelection" hidden target="_blank" rel="noopener noreferrer">Investigate assembly graph</a>
         <span id="selectedMeta"></span>
         <span id="selectedGraph"></span>
       </div>
@@ -1978,6 +1988,7 @@ window.CHROMOSORT_MANUAL_DATA = __CHROMOSORT_MANUAL_DATA__;
     els.pieceList.querySelectorAll(".piece-row").forEach(row => {
       row.addEventListener("click", () => {
         selectedId = row.dataset.id;
+        selectedEventId = null;
         render();
       });
     });
@@ -1995,7 +2006,25 @@ window.CHROMOSORT_MANUAL_DATA = __CHROMOSORT_MANUAL_DATA__;
     }
     const q = queriesByName.get(piece.source) || {};
     const graph = q.graph || null;
-    const evt = selectedEvent();
+    let evt = selectedEvent();
+    if (evt && !eventSources(evt).includes(piece.source) && !eventSources(evt).includes(piece.name)) {
+      selectedEventId = null;
+      evt = null;
+    }
+    const investigationLink = document.getElementById("investigateSelection");
+    investigationLink.hidden = !data.settings.investigationUrl;
+    if (data.settings.investigationUrl) {
+      const url = new URL(data.settings.investigationUrl);
+      const fragment = new URLSearchParams(url.hash.slice(1));
+      fragment.set("contig", piece.source);
+      fragment.set("start", String(piece.start - 1));
+      fragment.set("end", String(piece.end));
+      fragment.set("orientation", piece.strand || "+");
+      fragment.set("assembly_sha256", data.inputs.assemblySha256);
+      if (evt) fragment.set("event", evt.event_id); else fragment.delete("event");
+      url.hash = fragment.toString();
+      investigationLink.href = url.href;
+    }
     els.selectedName.textContent = piece.name;
     els.selectedMeta.textContent = [
       piece.source + ":" + piece.start + "-" + piece.end,

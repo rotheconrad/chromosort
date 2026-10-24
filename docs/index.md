@@ -21,6 +21,7 @@ before they are used as inputs to another alignment-dependent command.
 - [Read continuity and gap inspection]({{ '/review-refinement/' | relative_url }})
 
 - [Labeled references and subgenomes]({{ '/labeled-references/' | relative_url }})
+- [Assembly graph investigation]({{ '/commands/investigate/' | relative_url }})
 - [Supervised analysis workflow]({{ '/commands/workflow/' | relative_url }})
 - [Read evidence figures and replay]({{ '/commands/reads/' | relative_url }})
 - [Read figure design provenance]({{ '/read-figure-port/' | relative_url }})
@@ -104,3 +105,6 @@ before they are used as inputs to another alignment-dependent command.
    features need to be projected onto contig FASTA coordinates.
 11. Use `chromo scaffold` to build one scaffold per reference sequence.
 12. Use `chromo gapfill` only when reviewed GFA paths should replace N gaps.
+
+- [Assembly investigation acceptance]({{ '/assembly-investigation-acceptance/' | relative_url }})
+- [Assembly migration checklist]({{ '/assembly-migration-checklist/' | relative_url }})

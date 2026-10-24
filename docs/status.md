@@ -118,3 +118,11 @@ pytest
 ## Publication candidate
 
 The publication candidate adds digest-checked multi-reference inputs, copy-preserving assignment, read evidence figures and supervised replay. See [labeled references]({{ '/labeled-references/' | relative_url }}) and [release gates]({{ '/release-preparation/' | relative_url }}).
+
+## Assembly investigation development
+
+The optional `chromo investigate` workbench adds source-bound graph-to-base
+evidence inspection and pending reversible proposals. See [the guide](commands/investigate.md),
+[acceptance record](assembly-investigation-acceptance.md) and
+[migration checklist](assembly-migration-checklist.md). This does not change the
+existing correction policy or authorize automatic scaffold joins.

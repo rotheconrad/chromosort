@@ -4,7 +4,7 @@
 
 Reference-guided genome assembly utilities for sorting contigs, conservatively cleaning mostly-correct assemblies, splitting reviewed chimeric contigs, cutting exact breakpoints, manual dot-plot review, plotting alignments, scaffolding final ordered contigs, applying reviewed graph-supported gap fills, and writing AGP provenance sidecars for FASTA-changing outputs.
 
-ChromoSort provides one command, `chromo`, with thirteen subcommands:
+ChromoSort provides one command, `chromo`, with fourteen subcommands:
 
 | Command | Purpose |
 | --- | --- |
@@ -20,6 +20,7 @@ ChromoSort provides one command, `chromo`, with thirteen subcommands:
 | `chromo scaffold` | Join the final sorted contigs into one scaffold FASTA record per assigned reference, infer or fix N-gap lengths, report overlaps and gap decisions, and optionally add report-only GFA junction evidence ([scaffold docs](https://rotheconrad.github.io/chromosort/commands/scaffold/)). |
 | `chromo gapfill` | Plan graph-supported fills between adjacent sorted contigs using GFA paths plus optional GAF, Hi-C-like, or reference-placement PAF evidence, then apply only fillable and reviewed paths while unresolved junctions fall back to N gaps ([gapfill docs](https://rotheconrad.github.io/chromosort/commands/gapfill/)). |
 | `chromo reads` | Render event-linked native/reversed read evidence as SVG/PDF/PNG and replay saved settings ([reads](docs/commands/reads.md)). |
+| `chromo investigate` | Follow assembly graph ends through reference placements, unitigs, local alignments and original HiFi reads; save evidence and reversible proposals ([investigation](docs/commands/investigate.md)). |
 | `chromo workflow` | Scan, review individual decisions, apply without silent sequence loss, realign and validate provenance ([workflow](docs/commands/workflow.md)). |
 
 The [public assembly-error benchmark](https://github.com/rotheconrad/chromosort/tree/main/benchmarks/assembly-errors) supplies compact development fixtures, reproducible generation scripts, and results with explicit limitations.

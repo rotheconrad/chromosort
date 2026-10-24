@@ -78,8 +78,17 @@ class InvestigationTests(unittest.TestCase):
             self.project.bind_curation(self.source['id'], manifest)
         self.project.bind_curation(matching['id'], manifest)
         self.assertEqual(self.project.call('inspect_curation', {})['status'], 'ready')
+        placement = self.project.call('query_reference_evidence', {'source_id': matching['id'], 'node_ids': ['chimera']})
+        self.assertEqual(placement['status'], 'ready')
+        self.assertEqual({(b['query_start'], b['query_end']) for b in placement['blocks']}, {(0, 100), (100, 200)})
+        self.assertTrue(all(b['has_base_alignment'] == 0 and b['matches'] is None for b in placement['blocks']))
+        self.assertIn('reference_labels', placement['provenance'])
         (self.root / 'A.paf').write_text('changed')
         self.assertEqual(self.project.call('inspect_curation', {})['status'], 'stale')
+        for operation, arguments in [('query_reference_evidence', {'node_ids': ['chimera']}), ('query_overview', {})]:
+            with self.assertRaises(DomainError) as stale:
+                self.project.call(operation, {'source_id': matching['id'], **arguments})
+            self.assertEqual(stale.exception.code, 'stale_curation')
 
     def test_findings_and_curation_refuse_foreign_pangenome_source(self):
         source = self.project.engine.call('import_gfa', {'mode': 'pangenome', 'name': 'foreign', 'text': 'S\ta\tACGT\n'})
@@ -129,6 +138,10 @@ class InvestigationTests(unittest.TestCase):
                 self.project.bind_curation(matching['id'], manifest, assignments=assignments)
         self.assertEqual((self.project.directory / 'curation.json').read_bytes(), old_binding)
         self.assertEqual(self.project.call('inspect_curation', {})['status'], 'stale')
+        for operation, arguments in [('query_reference_evidence', {'node_ids': ['chimera']}), ('query_overview', {})]:
+            with self.assertRaises(DomainError) as stale:
+                self.project.call(operation, {'source_id': matching['id'], **arguments})
+            self.assertEqual(stale.exception.code, 'stale_curation')
 
     def test_binding_rejects_manifest_replacement_after_bundle_validation(self):
         from chromosort import manifest as manifest_module

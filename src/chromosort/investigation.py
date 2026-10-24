@@ -83,6 +83,12 @@ class Investigation:
                 for key in ('source_id', 'unitig_source_id'):
                     if key in arguments and self.engine._source(arguments[key])['mode'] != 'assembly':
                         fail('invalid_argument', 'This workbench accepts assembly sources only')
+                if operation in ('query_reference_evidence', 'query_overview', 'query_unitig_neighbors'):
+                    curation_path = self.directory / 'curation.json'
+                    if curation_path.exists():
+                        binding = json.loads(curation_path.read_text())
+                        if binding.get('source_id') == arguments.get('source_id') and self._inspect_curation({})['status'] != 'ready':
+                            fail('stale_curation', 'Bound curation inputs/context changed; bind current evidence again')
                 result = self.engine.call(operation, arguments)
                 if operation == 'inspect_local_graph_import' and result.get('state') == 'ready':
                     for entry in result.get('files', []):
@@ -187,6 +193,8 @@ class Investigation:
                     'assignments': assignment_rows, 'decisions': decision_rows,
                     'inputs': inputs, 'coordinate_convention': '1-based closed ChromoSort review intervals',
                     'limitations': LIMITATIONS}
+        from .investigation_reference import prepare
+        prepare(self.engine, row, bundle, assignment_rows, inputs)
         target = self.directory / 'curation.json'
         temporary = target.with_suffix('.tmp')
         temporary.write_text(encode(document) + '\n')

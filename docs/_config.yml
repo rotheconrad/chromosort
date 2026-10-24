@@ -185,6 +185,10 @@ nav:
         url: /commands/scaffold/
       - title: reads
         url: /commands/reads/
+      - title: investigate
+        url: /commands/investigate/
+      - title: Investigation acceptance
+        url: /assembly-investigation-acceptance/
       - title: workflow
         url: /commands/workflow/
       - title: gapfill

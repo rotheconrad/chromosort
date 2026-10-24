@@ -138,6 +138,20 @@ def read_agp_rows(path):
 
 
 class ManualTests(unittest.TestCase):
+    def test_investigation_launch_link_is_local_and_preserves_original_selection(self):
+        with tempfile.TemporaryDirectory() as folder:
+            url = 'http://127.0.0.1:8765/#token=local-session&source=source-id'
+            data = html_data(run_manual(Path(folder), '--investigation-url', url))
+            self.assertEqual(data['settings']['investigationUrl'], url)
+            self.assertTrue(data['inputs']['assemblySha256'])
+            from chromosort.manual import parse_generate_args, build_dashboard_data
+            args = parse_generate_args(['--ref-fasta', str(DATA / 'ref.fa'),
+                '--assembly-fasta', str(DATA / 'assembly.fa'), '--paf', str(DATA / 'sample.paf'),
+                '--output-html', str(Path(folder) / 'invalid.html'),
+                '--investigation-url', 'https://external.example/#token=x&source=y'])
+            with self.assertRaisesRegex(ValueError, 'loopback'):
+                build_dashboard_data(args)
+
     def test_manual_dashboard_orders_all_contigs_without_filtering(self):
         with tempfile.TemporaryDirectory() as tmp:
             output_html = run_manual(Path(tmp), "--suggested-output-fasta", "sample.manual.fa")

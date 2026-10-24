@@ -97,3 +97,8 @@ deletes the helper along with the arrays after component construction. This
 preserves the algorithm and early memory release while avoiding a Ruff F821
 closure-after-delete diagnostic. The table above retains the original baseline
 hash. Integration regression checks cover indexed topology/components.
+
+`reference_view.py` selects the correct source-binding explanation for the new
+`chromosort-input-v1` adapter: exact per-record sequence comparison with a checked
+manifest assembly, not the legacy reconstructed-FASTA-byte checksum procedure.
+Legacy bundle imports and scientific calculations retain their original semantics.

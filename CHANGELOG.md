@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — assembly investigation
+
+- Add an optional local assembly graph investigation workbench with bounded
+  source-bound reference, unitig, read, candidate-copy and neighbor evidence.
+- Save reversible evidence/proposals; link existing checked ChromoSort curation.
+- Migrate scientific engine regressions from PanSpy baseline 8430969 without a
+  runtime dependency or changes to PanSpy source/data.
+
 | Version | Notes |
 | --- | --- |
 | `0.4.0rc4` (review proposals) | Adds opt-in aligned orientation inspection before correction filtering/smoothing and bounded alternative segmentation plans with objective terms, frame/overlap context and coordinate-specific read/graph evidence. Events remain pending inspections; explicit edits and automatic correction policy retain their existing contracts. |

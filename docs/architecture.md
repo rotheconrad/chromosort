@@ -37,8 +37,10 @@ it makes sequence-changing steps depend on documented inputs and reports.
 3. **Simple, explicit data models.** FASTA records, alignment segments,
    merged intervals, assignment rows, graph nodes/edges, split pieces, scaffold
    gaps, and fill plans are represented with small dataclasses or TSV schemas.
-   The project avoids an internal database and uses files as the public
-   contract between stages.
+   Curation stages use files as their public contract. The optional assembly
+   investigation workbench uses a separate local SQLite cache for immutable
+   graph snapshots, bounded indexes and saved evidence; it never replaces the
+   checked curation-stage contracts.
 
 4. **Format normalization before decision logic.** MUMmer `show-coords` and
    minimap2 PAF records are normalized into a shared `Segment` representation
@@ -905,3 +907,15 @@ correctness are separate states. `--plan-only` emits the same executable recipe
 without a FASTA. The apply audit records completed outcomes only after exact
 source-coverage and AGP reconstruction checks; every changed FASTA still needs
 fresh alignment.
+
+## Assembly investigation boundary
+
+`investigation.py` exposes an assembly-only allowlist over the private migrated
+`_assembly` engine. `investigation_server.py` hosts authenticated same-origin
+loopback assets with one scientific worker and a bounded request queue. The
+vanilla browser workbench owns one active source/contig/interval selection and
+rejects obsolete response generations. Source revisions and explicit sample/run
+context gate unitig/read correspondence; manifest sequence digests gate existing
+curation decisions. Findings/proposals are separate revisioned records and never
+apply an edit. See [the command guide](commands/investigate.md) and
+[extraction provenance](assembly-engine-provenance.md).

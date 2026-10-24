@@ -72,3 +72,20 @@ the independent complete-source mapping searches. The accepted conclusion
 retains the unresolved 8,674-bp phase gap and does not infer unique origin,
 genotype, copy number, correction or an assembly join. General scientific-query
 cancellation and browser interaction quality are not established by this review.
+
+## Addendum: checked manifest reference adapter
+
+Independently reviewed the subsequently added `investigation_reference.py` and
+its call from `bind_curation`. It consumes the checked InputBundle, validates
+assignment contig membership and lengths, bounds reference/block counts,
+rechecks pinned identities and replaces the reference database only after a
+successful build. Its placement rows explicitly preserve unavailable identity
+and CIGAR evidence instead of inventing it.
+
+A separate temporary-fixture probe changed an original PAF record to reverse
+orientation, updated its manifest digest and bound a matching assembly graph.
+The resulting query kept `A::chr1`, `B::chr1` and `Aalt::chr1` distinct, recovered
+native query `[0,100)` and reference `[100,200)` with reverse strand, and retained
+null match/alignment counts and `has_base_alignment=0`. A subsequent attempted
+binding with an unknown assignment contig failed and left the previous reference
+SQLite bytes unchanged. No blocking finding remains in this addendum's scope.

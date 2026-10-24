@@ -231,6 +231,9 @@ def query(project, row, node_ids, region=None, limit=500):
             node = dict(db.execute('SELECT * FROM nodes WHERE name=?', (name,)).fetchone())
             nodes.append({'segment': node['name'], 'length': node['length'], 'component': node['component'],
                           'selected': name in selected, 'assignment': json.loads(node['assignment'])})
+        if provenance.get('adapter') == 'chromosort-input-v1':
+            base['limitations'] = [text for text in LIMITATIONS if not text.startswith('The source binding verifies')]
+            base['limitations'].append('The manifest adapter verifies exact per-record sequence equality against the checked assembly; reference blocks are converted Segment extents without retained CIGARs.')
         return {**base, 'status': 'ready', 'provenance': provenance, 'nodes': nodes, 'blocks': blocks,
                 'references': [dict(name=r['name'], length=r['length']) for r in db.execute('SELECT * FROM refs ORDER BY name')],
                 'truncated': truncated, 'limit': limit, 'region': region}
