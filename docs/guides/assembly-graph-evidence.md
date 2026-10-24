@@ -1,12 +1,14 @@
 ---
 title: Assembly Graph Evidence
-description: Understand how ChromoSort uses GFA graph records, graph context, noseq graphs, and report-only graph guardrails.
+description: Investigate source-bound graph, unitig and original-read evidence, and distinguish topology review from reviewed sequence changes.
 ---
 
 # Assembly Graph Evidence
 
-Use this guide when a ChromoSort command accepts `--gfa` and you need to know
-what that graph evidence can and cannot decide.
+Use this guide to investigate an assembly graph with `chromo investigate`, or to
+understand what graph evidence can decide in commands accepting `--gfa`. Start
+with the [FASTA-first workflow]({{ "/fasta-first-workflow/" | relative_url }}) when
+reviewing a new assembly.
 
 The main question is:
 
@@ -26,6 +28,79 @@ The safe mental model is:
 GFA topology -> review context
 GFA sequence + validated path + reviewed apply -> possible FASTA change
 ```
+
+## Investigate graph structure before choosing an edit
+
+`chromo eval assembly` evaluates the original FASTA without removing records.
+Initialize an investigation from its output, then open `chromo serve` to follow
+a selected native contig through linked evidence:
+
+```text
+Original FASTA + reference alignment
+  → evaluation and inspection events
+  → exact matching contig graph and oriented physical ends
+  → overlap checks, reference placements and unitig correspondences
+  → bounded sequence comparisons and original-read evidence
+  → saved source-bound finding and explicit review decision
+  → reviewed curation, fresh alignment and evaluation (when justified)
+```
+
+The workbench preserves distinct physical end connections even when they share
+a contig pair. Overlap evidence exposes the original reciprocal records, CIGARs
+and literal suffix/prefix checks. Reciprocal links are two representations of
+an adjacency, not independent molecular support. Reference-neighbor contigs can
+appear outside the selected graph component; overlapping reference placements
+alone do not prove that one sequence is redundant.
+
+Follow unitig contributions into alignment-derived correspondences, select a
+native interval, inspect its dotplot and request a bounded local alignment.
+Recruit original FASTQ reads for the focal question, then compare marker calls,
+qualities, competing copies and distinguishing flanks. The browser and
+`investigate query` JSON operations access the same evidence and source revisions.
+See [investigate]({{ '/commands/investigate/' | relative_url }}) for setup and the
+[FASTA-first recipe]({{ '/fasta-first-workflow/' | relative_url }}) for recruitment
+and review commands.
+
+### Source and coordinate requirements
+
+- Keep native names, sample/run labels and exact input identities. A matching
+  filename, segment name or length does not establish sequence identity.
+- A FASTA-only project has unknown topology. `attach-graph` requires a
+  sequence-bearing contig graph whose complete segment set and sequence digests
+  match the original FASTA. Import unitig products separately; they are not a
+  replacement contig graph.
+- Graph attachment preserves historical sources and findings. Recompute the
+  selection on the active graph source before saving a new finding for review.
+- Investigation windows use native **0-based half-open** coordinates before
+  strand orientation. Existing curation review tables use **1-based closed**
+  coordinates. Preserve the coordinate convention and projection method when
+  moving evidence between them.
+- Keep investigation caches outside Git and cloud sync. Saved findings carry
+  source/context revisions and query scope; source data remain immutable.
+
+### What original reads can establish
+
+Original FASTQ bases and qualities are measurements distinct from
+assembler-corrected sequences. A selected cohort is not whole-run depth, dosage or allele
+frequency. Mapping against focal windows is conditional on those targets, and
+exact-anchor recruitment can miss reads. Retain alternative reference mappings
+for investigation and state the searched products and filters.
+
+A read that lies entirely within a shared overlap cannot distinguish its two
+neighbors. Require a molecule connecting the relevant markers to distinguishing
+sequence before claiming that connection; chains through shared alleles can
+switch between similar copies. Neither the highest returned alignment score nor
+uniqueness within a searched subset establishes biological locus uniqueness.
+
+### Review and curation boundary
+
+Save the evidence, alternatives and rationale, then use **Saved → Review finding**
+or `investigate review`. The handoff preserves findings and input identities and
+updates a matching existing review event. Unresolved findings can be deferred.
+Accepting an `inspect` event acknowledges review; it does not create a join, cut
+or fill. Pending events block workflow application. Preview executable edits
+with `workflow apply --plan-only --investigation-review ...`, then use the
+existing reviewed curation interfaces and realign the changed FASTA.
 
 ## GFA Records ChromoSort Reads
 
@@ -49,6 +124,10 @@ lengths are available through `LN:i`.
 | `.noseq.gfa` without lengths | Link topology only. | Coordinates cannot be projected reliably. |
 | GFA without `P` or `W` records | Local node/link context. | Cannot project unitig coordinates onto contig FASTA coordinates. |
 
+For investigation attachment, the no-sequence options above do not satisfy the
+exact sequence-binding requirement. Use a full matching contig graph; the
+no-sequence options remain useful for the report/projection commands.
+
 Use the graph closest to the FASTA stage being reviewed. If the FASTA has been
 renamed, split, manually exported, or scaffolded, an old graph may no longer
 match its record names or flank sequence.
@@ -57,6 +136,7 @@ match its record names or flank sequence.
 
 | Command | Graph input | What graph evidence can do |
 | --- | --- | --- |
+| `chromo investigate` / `chromo serve` | Exact matching contig graph plus separately imported unitig products. | Links oriented ends, overlap checks, placements, unitigs, local alignments and original reads; saves source-bound findings without editing FASTA. |
 | `chromo sort --gfa` | Optional GFA. | Adds report-only graph assignment context. |
 | `chromo manual --gfa` | Optional GFA. | Shows node badges, graph complexity, neighbors, links, overlaps, and same-reference context. |
 | `chromo eval fix --gfa` | Optional GFA. | Adds graph node, unitig boundary, and local topology fields to review rows. |
@@ -75,6 +155,7 @@ sequence.
 
 | Evidence use | Sequence-changing? |
 | --- | --- |
+| Investigation queries, saved findings and review handoff | No |
 | Manual dashboard graph neighborhood panel | No |
 | Eval `graph_*` columns | No |
 | Sort graph assignment context | No |
@@ -150,6 +231,28 @@ Do not project unitig coordinates onto contig plots unless the GFA has matching
 
 Do not resolve conflicting evidence silently. Graph, GAF, Hi-C, and reference
 placement can disagree; ChromoSort keeps those cases reviewable.
+
+## PI227687: graph evidence with unresolved origin
+
+The PI227687 investigation follows a Gm06 discrepancy from contigs through unitigs, original HiFi molecules
+and saved hifiasm corrected reads. A whole-original-input scan reproduced the
+historical 213-read cohort byte for byte; a broader search retained 53,888 reads.
+Comparisons place the repeat shortening at or before the saved corrected-read
+stage. They do not identify the responsible correction round or establish the
+true biological repeat length. Reference mappings place the C/T evidence broadly
+on Gm06; its exact genomic copy and flanking placement remain unresolved.
+
+A separate result supports the local adjacency represented by contig 243: 55
+original molecules cross its ambiguous joining interval with at least 2,000 exact
+matching bases in each flanking window. An exact graph cycle through 117 and
+reverse 243 adds 129,323 bases per traversal, motivating a tandem-repeat
+hypothesis. Local adjacency support does not establish copy number, complete
+cycle placement or phase to the C/T marker class.
+
+The detailed case-study report and evidence audit remain separate from this
+documentation update. The [software acceptance record]({{ '/assembly-investigation-acceptance/' | relative_url }})
+checks the workbench and handoff behavior separately from those biological
+interpretations. This case does not authorize an automatic graph join or edit.
 
 ## What To Look At Next In ChromoSort
 

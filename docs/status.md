@@ -9,10 +9,30 @@ ChromoSort is under active development. Current version: `0.4.0rc4`, the review-
 builds by commit and checksum; historical rc1/rc2/rc3 archives remain distinct. See the
 [public benchmark and validation limits]({{ "/benchmarks/" | relative_url }}).
 
+## Current graph investigation work
+
+The checkout includes unreleased work beyond the frozen `0.4.0rc4` candidate.
+The [FASTA-first workflow]({{ '/fasta-first-workflow/' | relative_url }}) adds
+sequence-preserving evaluation, exact graph attachment, linked graph/reference/
+unitig/read inspection, original-FASTQ recruitment and saved-finding review
+handoffs. `chromo serve` opens the same workbench as `investigate serve`.
+
+The PI227687 investigation records full-original-input validation of the historical 213-read recruitment and
+analysis of the completed 53,888-read broader cohort. It traces repeat shortening
+into saved corrected reads while keeping C/T genomic origin unresolved. Those
+case-specific results do not replace the public benchmark or demonstrate general
+biological accuracy. See [investigation acceptance]({{ '/assembly-investigation-acceptance/' | relative_url }})
+for the separate software validation scope.
+
 ## What Works Now
 
 - `chromo sort`
 - `chromo clean`
+- `chromo eval assembly`
+- `chromo investigate`
+- `chromo serve`
+- `chromo reads`
+- `chromo workflow`
 - `chromo eval fix`
 - `chromo eval scaffold`
 - `chromo eval gapfill`

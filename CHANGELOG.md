@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — graph investigation documentation
+
+- Lead the README and documentation landing pages with the FASTA-first graph/read investigation cycle and reviewed curation boundary.
+- Synchronize command inventories with the fifteen CLI commands, including `eval assembly`, `investigate` and `serve`.
+- Expand the graph evidence guide with exact source binding, original-read evidence, coordinate conventions and links to the PI227687 case study.
+
 ## Unreleased — FASTA-first investigation workflow
 
 - Add sequence-preserving `eval assembly` placement/ambiguity/copy review queues,

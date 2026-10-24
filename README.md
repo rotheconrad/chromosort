@@ -2,15 +2,15 @@
 
 **ChromoSort makes expert assembly decisions inspectable, editable, and reproducible, with the figures and provenance needed to explain them.**
 
-Reference-guided genome assembly utilities for sorting contigs, conservatively cleaning mostly-correct assemblies, splitting reviewed chimeric contigs, cutting exact breakpoints, manual dot-plot review, plotting alignments, scaffolding final ordered contigs, applying reviewed graph-supported gap fills, and writing AGP provenance sidecars for FASTA-changing outputs.
+ChromoSort combines reference-guided assembly evaluation with graph, unitig and original-read investigation. Start from the original FASTA, preserve competing sequence representations, and inspect suspicious placements before choosing reviewed cuts, reversals, sorting, scaffolding or graph-supported gap fills. FASTA-changing outputs carry AGP provenance sidecars.
 
-ChromoSort provides one command, `chromo`, with fourteen subcommands:
+ChromoSort provides one command, `chromo`, with fifteen subcommands:
 
 | Command | Purpose |
 | --- | --- |
 | `chromo sort` | Assign contigs to the best-supported reference sequence from MUMmer coords or minimap2 PAF, merge alignment evidence, filter contained or low-value duplicate overlaps, protect likely split candidates, and write a reference-ordered FASTA with TSV decision reports ([sort docs](https://rotheconrad.github.io/chromosort/commands/sort/)). |
 | `chromo clean` | Apply sort-style filtering to raw contigs, conservatively fix retained contigs, orient/order the emitted records, and write a cleaned FASTA plus audit reports for mostly-correct assemblies ([clean docs](https://rotheconrad.github.io/chromosort/commands/clean/)). |
-| `chromo eval` | Prepare editable TSV review tables for algorithm-assisted, human-reviewed `fix`, `scaffold`, and `gapfill` decisions, or run `chromo eval all` to emit all three tables for one downstream review bundle ([eval docs](https://rotheconrad.github.io/chromosort/commands/eval/)). |
+| `chromo eval` | Evaluate the original assembly without removing sequence with `eval assembly`, or prepare editable TSV review tables for algorithm-assisted, human-reviewed `fix`, `scaffold`, and `gapfill` decisions, or run `chromo eval all` to emit all three tables for one downstream review bundle ([eval docs](https://rotheconrad.github.io/chromosort/commands/eval/)). |
 | `chromo fix` | Split chimeric or structurally inconsistent contigs into reference-labeled pieces by scanning query-ordered alignment blocks, smoothing ordinary gaps, selecting eligible reference/orientation transitions, and writing a fixed full-assembly FASTA plus an audit report ([fix docs](https://rotheconrad.github.io/chromosort/commands/fix/)). |
 | `chromo cut` | Apply exact reviewed breakpoint edits when you already know the cut positions, replacing each requested contig with numbered pieces while copying uncut contigs unchanged and recording every emitted slice ([cut docs](https://rotheconrad.github.io/chromosort/commands/cut/)). |
 | `chromo manual` | Build a self-contained browser dashboard for dot-plot curation, task-specific `fix`/`scaffold`/`gapfill` review-event queues, contig editing, optional GFA and long-read evidence panels, FASTA export, and reproducible recipe application ([manual docs](https://rotheconrad.github.io/chromosort/commands/manual/), [dot-plot guide](https://rotheconrad.github.io/chromosort/dot-plots/)). |
@@ -21,6 +21,7 @@ ChromoSort provides one command, `chromo`, with fourteen subcommands:
 | `chromo gapfill` | Plan graph-supported fills between adjacent sorted contigs using GFA paths plus optional GAF, Hi-C-like, or reference-placement PAF evidence, then apply only fillable and reviewed paths while unresolved junctions fall back to N gaps ([gapfill docs](https://rotheconrad.github.io/chromosort/commands/gapfill/)). |
 | `chromo reads` | Render event-linked native/reversed read evidence as SVG/PDF/PNG and replay saved settings ([reads](docs/commands/reads.md)). |
 | `chromo investigate` | Follow assembly graph ends through reference placements, unitigs, local alignments and original HiFi reads; save evidence and reversible proposals ([investigation](docs/commands/investigate.md)). |
+| `chromo serve` | Open the local linked investigation workbench; equivalent to `investigate serve` ([serve](docs/commands/serve.md)). |
 | `chromo workflow` | Scan, review individual decisions, apply without silent sequence loss, realign and validate provenance ([workflow](docs/commands/workflow.md)). |
 
 The [public assembly-error benchmark](https://github.com/rotheconrad/chromosort/tree/main/benchmarks/assembly-errors) supplies compact development fixtures, reproducible generation scripts, and results with explicit limitations.
@@ -28,6 +29,30 @@ The [public assembly-error benchmark](https://github.com/rotheconrad/chromosort/
 The [explicit interval-repair workflow](docs/commands/workflow.md#explicit-interval-repairs) binds reviewed reverse/cut edits to native coordinates, read panels and replayable recipes.
 
 The publication candidate adds [labeled references, subgenomes and copy-preserving curation](docs/labeled-references.md). See [read-continuity review and gap inspection](docs/review-refinement.md), [aligned orientation and competing-plan review](docs/review-proposals.md), and [release preparation](docs/release-preparation.md) for packaging and publication gates.
+
+## Graph-based assembly investigation
+
+The recommended cycle is **evaluate → investigate → review → curate → realign →
+evaluate**. Start with the [FASTA-first workflow](docs/fasta-first-workflow.md).
+`chromo eval assembly` retains all input contigs and nominates placement, copy and
+orientation questions. `chromo investigate` and `chromo serve` connect those
+questions to oriented graph ends, verified overlaps, reference placements,
+unitig correspondences, local alignments and original HiFi bases and qualities.
+
+A graph can be attached after evaluation, but every contig sequence must match
+the original FASTA. Saved findings retain their source identity and evidence
+scope. Graph edges, shared overlaps and reference agreement inform review;
+explicit reviewed commands control sequence changes. Re-align every edited FASTA.
+See the [graph evidence guide](docs/guides/assembly-graph-evidence.md) for input
+requirements and the distinction between investigation and graph gap filling.
+
+The PI227687 investigation follows
+a Gm06 discrepancy through contigs, unitigs, original reads and saved corrected
+reads. Whole-original-input recruitment reproduced the historical 213-read
+cohort, and a broader search retained 53,888 reads. The repeat shortening is
+already present in saved corrected reads; the C/T reads' genomic origin remains
+unresolved. These are scoped observations from one investigation, not a general
+assembly-accuracy benchmark or authorization to edit the assembly.
 
 ## Documentation
 
@@ -73,8 +98,11 @@ for that exact FASTA. For help reading the resulting visual patterns, use the
 ## Choose PAF Or Coords
 
 For most new ChromoSort runs, minimap2 PAF is the recommended primary alignment
-input because it is fast and carries MAPQ. Use `-c --secondary=no`, then tune the
-minimap2 preset and ChromoSort filters for the species and assembly quality.
+input because it is fast and carries MAPQ. Keep `-c` for base-level alignment.
+For investigation, retain alternatives with `--secondary=yes` and choose scoring
+inclusion separately with `eval assembly --include-secondary-paf`. A primary-only
+placement product can use `--secondary=no`, but cannot establish the absence of
+competing copies. Tune presets and filters for the species and assembly quality.
 MUMmer coords remains a good alternative and can provide a useful second
 perspective when benchmarking, tuning a new crop group, or debugging a marginal
 event.
@@ -113,11 +141,18 @@ mamba env create -f environment.yml
 mamba activate chromosort
 
 chromo --help
-chromo sort --help
-chromo clean --help
+chromo eval assembly --help
+chromo investigate --help
+chromo serve --help
 ```
 
-Typical conservative cleanup workflow for a mostly-correct assembly:
+For a new assembly, follow the [FASTA-first quick start](docs/fasta-first-workflow.md):
+install the [optional investigation dependencies](docs/commands/investigate.md#install-and-launch),
+run `chromo eval assembly`, initialize with `investigate init --evaluation`, and
+open `chromo serve`. Attach matching graph topology and recruit original reads
+as needed before choosing edits.
+
+For a mostly-correct assembly where conservative cleanup is appropriate:
 
 ```bash
 chromo clean \
@@ -282,5 +317,3 @@ scaffolding tools.
 | `0.1.2` | Raised the default auto-split query-span support threshold to 5% so small terminal off-target blocks are reported for review instead of being cut automatically. |
 | `0.1.1` | Tightened `chromo fix` breakpoint placement by collapsing adjacent same-reference/orientation runs, added complex same-reference orientation detection, added a run-level auto breakpoint budget, protected strong multi-reference split candidates during `chromo sort`, and documented the fix-before-sort workflow for suspected misjoins. |
 | `0.1.0` | Initial public package with `chromo sort`, `chromo fix`, `chromo scaffold`, duplicate-overlap filtering, user-nominated contig splitting, conservative auto smoothing, inferred/fixed-gap scaffolding, and synthetic tests. |
-
-The [FASTA-first workflow](docs/fasta-first-workflow.md) starts with `chromo eval assembly`, opens source-bound findings with `chromo investigate`, recruits original FASTQ reads, and hands explicit decisions to reviewed curation.

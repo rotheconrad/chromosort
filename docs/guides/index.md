@@ -32,6 +32,7 @@ visual grammar first, start with
 
 | Guide | Use it when |
 | --- | --- |
+| [FASTA-first investigation workflow]({{ '/fasta-first-workflow/' | relative_url }}) | You need to evaluate without removing contigs, investigate graph/read evidence and hand explicit decisions to reviewed curation. |
 | [Sorting decisions and duplicate-overlap filtering]({{ '/guides/sorting-decisions/' | relative_url }}) | You need to understand kept, duplicate-overlap, terminal-overlap, split-candidate, and graph-guarded sort outcomes. |
 | [Sort, clean, fix, cut, or manual?]({{ '/guides/choosing-commands/' | relative_url }}) | You need the least invasive ChromoSort action for the evidence in front of you. |
 | [Chimeric contig and breakpoint review]({{ '/guides/breakpoint-review/' | relative_url }}) | You need to review planner modes, smoothing, breakpoint penalties, selected contigs, and manual split boundaries. |
@@ -44,6 +45,7 @@ visual grammar first, start with
 
 | Guide | Use it when |
 | --- | --- |
+| [PI227687 investigation acceptance]({{ '/assembly-investigation-acceptance/' | relative_url }}) | You want the software acceptance scope and initial real-data graph/read evidence path, with unresolved conclusions kept explicit. |
 | [Mostly-correct assembly cleanup]({{ '/guides/mostly-correct-cleanup/' | relative_url }}) | You want a conservative `chromo clean` path from raw FASTA through validation plots. |
 | [Suspected chimeric contig review]({{ '/guides/chimeric-contig-walkthrough/' | relative_url }}) | You want to go from a dot-plot signal to `eval fix`, manual review, reviewed splitting, re-alignment, and sorting. |
 | [Graph-aware scaffold and gapfill review]({{ '/guides/graph-scaffold-gapfill-walkthrough/' | relative_url }}) | You want a combined GFA, GAF, Hi-C, reference-placement, scaffold, and gapfill review path. |

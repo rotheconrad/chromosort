@@ -5,7 +5,25 @@ cleaning mostly-correct assemblies, splitting selected contigs or all detected
 chimeric contigs, reviewing assembly-graph evidence, scaffolding final ordered
 contigs with N gaps, and applying reviewed graph-supported gap fills.
 
-ChromoSort provides one command, `chromo`, with ten subcommands:
+For the current graph investigation workflow, start with the
+[main README](README.md), [FASTA-first workflow](docs/fasta-first-workflow.md) and
+[graph evidence guide](docs/guides/assembly-graph-evidence.md). The cycle is
+evaluate → investigate → review → curate → realign → evaluate. The original
+FASTA and competing representations remain available while graph, unitig and
+original-read evidence inform explicit decisions.
+
+ChromoSort provides one command, `chromo`, with fifteen subcommands:
+
+- `chromo investigate` initializes source-bound investigations, attaches matching
+  graphs, imports unitigs, recruits original reads and exports reviewed findings.
+- `chromo serve` opens the linked investigation workbench; it is also available
+  as `chromo investigate serve`.
+- `chromo reads` renders event-linked native/reversed read evidence and replays
+  saved figure settings.
+- `chromo workflow` checks manifests, collects decisions, previews/applies
+  reviewed edits, realigns and validates provenance.
+- `chromo gafprep` prepares targeted GraphAligner inputs and audit trails from
+  read-to-assembly PAF and review tables.
 
 - `chromo sort` assigns assembly contigs to reference chromosomes, removes
   low-value duplicate overlaps, labels and can rescue terminal overlaps,
@@ -16,7 +34,8 @@ ChromoSort provides one command, `chromo`, with ten subcommands:
 - `chromo clean` applies sort-style filtering to raw contigs, conservatively
   fixes retained raw contigs, orients and orders the emitted records, and writes
   a cleaned FASTA plus audit reports for mostly-correct assemblies.
-- `chromo eval` prepares editable TSV review tables for algorithm-assisted
+- `chromo eval assembly` evaluates original FASTA without removing sequence;
+  the other `chromo eval` modes prepare editable TSV review tables for algorithm-assisted
   `fix`, `scaffold`, and `gapfill` decisions, with optional GFA, long-read PAF,
   and GAF context that can be reviewed in task-specific manual dashboards.
 - `chromo fix` splits contigs with chromosome transitions or reviewed inversion

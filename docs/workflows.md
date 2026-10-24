@@ -5,6 +5,22 @@ description: Recommended ChromoSort workflows for sorting, fixing, scaffolding, 
 
 # Workflows
 
+## Flagship FASTA-first review cycle
+
+New assembly projects should start with the
+[FASTA-first workflow]({{ '/fasta-first-workflow/' | relative_url }}): **evaluate →
+investigate → review → curate → realign → evaluate**. `eval assembly` retains
+all contigs; `investigate` and `serve` link suspicious placements to graph ends,
+unitigs, local alignments and original reads. Attach topology only after checking
+exact sequence identity, then save findings and export explicit review decisions.
+
+Sorting, fixing, scaffolding and gap filling are selected operations within that
+cycle. The recipes below describe those individual stages. Graph connectivity
+alone does not authorize a join, and accepting an inspection event does not edit
+sequence. See the [graph evidence guide]({{ '/guides/assembly-graph-evidence/' | relative_url }})
+and [PI227687 investigation acceptance]({{ '/assembly-investigation-acceptance/' | relative_url }})
+for the investigation path and its limits.
+
 ## Quick Start
 
 ```bash
@@ -15,6 +31,9 @@ mamba env create -f environment.yml
 mamba activate chromosort
 
 chromo --help
+chromo eval assembly --help
+chromo investigate --help
+chromo serve --help
 chromo sort --help
 chromo clean --help
 chromo eval all --help
@@ -666,7 +685,3 @@ inserted and the right flank overlap trimmed.
 ## Publication candidate
 
 For the publication workflow, use [scan, explicit review, replay and fresh validation]({{ '/commands/workflow/' | relative_url }}) with [labeled references]({{ '/labeled-references/' | relative_url }}).
-
-## Flagship FASTA-first review cycle
-
-New assembly projects should start with the [FASTA-first workflow](fasta-first-workflow.md). It combines `eval assembly`, `investigate`, original-FASTQ recruitment, explicit reviewed curation and fresh-stage alignment. Sorting, fixing, scaffolding and gap filling are selected operations within that cycle, not mandatory successive transformations.

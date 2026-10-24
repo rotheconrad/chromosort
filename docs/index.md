@@ -5,7 +5,7 @@ description: User guide for ChromoSort.
 
 # ChromoSort Documentation
 
-ChromoSort is a reference-guided assembly curation toolkit for sorting contigs, conservatively cleaning mostly-correct assemblies, splitting reviewed chimeric contigs, making manual cuts, reviewing dot plots, scaffolding ordered contigs, applying reviewed graph-supported gap fills, and plotting existing whole-genome alignments.
+ChromoSort combines reference-guided assembly evaluation, graph and original-read investigation, and explicit reviewed curation. Begin with the original FASTA, investigate suspicious evidence, then select the sequence-changing operation the evidence supports.
 
 This documentation is organized as a user guide for installing ChromoSort, preparing inputs, running common workflows, and reading command outputs.
 
@@ -30,6 +30,8 @@ before they are used as inputs to another alignment-dependent command.
 
 ## Start Here
 
+- [FASTA-first assembly workflow]({{ '/fasta-first-workflow/' | relative_url }})
+- [Graph evidence and investigation]({{ '/guides/assembly-graph-evidence/' | relative_url }})
 - [Installation](https://rotheconrad.github.io/chromosort/installation/)
 - [Input files](https://rotheconrad.github.io/chromosort/input-files/)
 - [Workflows](https://rotheconrad.github.io/chromosort/workflows/)
@@ -45,6 +47,10 @@ before they are used as inputs to another alignment-dependent command.
 
 ## Commands
 
+- [chromo investigate]({{ '/commands/investigate/' | relative_url }})
+- [chromo serve]({{ '/commands/serve/' | relative_url }})
+- [chromo reads]({{ '/commands/reads/' | relative_url }})
+- [chromo workflow]({{ '/commands/workflow/' | relative_url }})
 - [chromo sort](https://rotheconrad.github.io/chromosort/commands/sort/)
 - [chromo clean](https://rotheconrad.github.io/chromosort/commands/clean/)
 - [chromo eval](https://rotheconrad.github.io/chromosort/commands/eval/)
@@ -85,28 +91,25 @@ before they are used as inputs to another alignment-dependent command.
 
 ## Main Workflow
 
-1. Generate MUMmer `show-coords` or minimap2 PAF alignments between the reference and assembly.
-2. For mostly-correct assemblies, use `chromo clean` for conservative
-   sort-filter-fix cleanup, then re-align the cleaned FASTA.
-3. For more complex cases, use `chromo plot` and the
-   [dot-plot guide]({{ '/dot-plots/' | relative_url }}), then use
-   `chromo manual` when helpful to inspect suspicious contigs.
-4. Use `chromo eval` and task-specific `chromo manual` dashboards when outlier
-   `fix`, `scaffold`, or `gapfill` decisions need table or GUI review.
-5. Use `chromo eval all` plus `chromo gafprep` when targeted GAF evidence is
-   needed across fix, scaffold, and gapfill review without a full-depth
-   read-to-graph alignment.
-6. Use `chromo fix` or `chromo cut` for reviewed sequence edits.
-7. Re-align the fixed assembly.
-8. Use `chromo sort` to assign, filter, orient, and order contigs.
-9. Re-align again if a later command should operate on `ordered.fa` rather than
-   on the original assembly and its assignment report.
-10. Use `chromo graph-map` or `chromo plot --gfa-overlay` when unitig-level GFA
-   features need to be projected onto contig FASTA coordinates.
-11. Use `chromo scaffold` to build one scaffold per reference sequence.
-12. Use `chromo gapfill` only when reviewed GFA paths should replace N gaps.
+1. Preserve the original FASTA and graph products, native identifiers, input
+   hashes and alignment parameters. Retain alternative mappings when investigating
+   competing placements.
+2. Run `chromo eval assembly` on that exact FASTA and its reference evidence.
+   Evaluation retains all contigs and creates inspection events without editing.
+3. Initialize `chromo investigate` from the evaluation and open `chromo serve`.
+   Attach exact matching contig topology and import unitig products when needed.
+4. Follow oriented graph ends, overlaps, reference placements and local unitig
+   alignments. Recruit original FASTQ reads for the focal question and inspect
+   original bases, qualities, competing copies and distinguishing flanks.
+5. Save source-bound findings and export an explicit review decision. Defer
+   unresolved evidence; accepting an inspection does not authorize a sequence edit.
+6. Choose reviewed cuts, reversals, sorting, scaffolding or gap fills only when
+   justified. Preview workflow edits with `--plan-only`; scaffold FASTA/AGP gap
+   filling follows scaffolding.
+7. Realign the changed FASTA, evaluate it again and communicate the comparison
+   with `chromo plot` and the saved provenance.
 
-- [Assembly investigation acceptance]({{ '/assembly-investigation-acceptance/' | relative_url }})
-- [Assembly migration checklist]({{ '/assembly-migration-checklist/' | relative_url }})
-
-Start with the [FASTA-first assembly workflow](fasta-first-workflow.md): evaluate, investigate, review, curate and realign. Human commands and agent JSON operations share the same evidence.
+Use the [FASTA-first workflow]({{ '/fasta-first-workflow/' | relative_url }}) for
+commands, recruitment and review handoffs. Software checks and the initial
+PI227687 evidence path are documented in [assembly investigation acceptance]({{ '/assembly-investigation-acceptance/' | relative_url }})
+and the [migration checklist]({{ '/assembly-migration-checklist/' | relative_url }}).
