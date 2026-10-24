@@ -204,6 +204,27 @@ node context, and graph-path names for scaffold/gapfill evidence.
 
 ## New Dataset Handoff Checklist
 
+For unfamiliar compute clusters, read the **Runtime, Progress, And Recovery**
+and **Cluster And Agent Run Contract** sections in `docs/commands/fix.md` before
+submitting a large run. In particular:
+
+- Verify the installed version, executable path, and Python 3.9–3.12 environment
+  inside the batch job. Discover exact module names; never hide a failed load.
+- Retain stderr and record job IDs, commands and persistent output/checkpoint
+  paths. Session-bound background watches are not durable workflow state.
+- Estimate planner work from merged blocks **per contig**, including the largest
+  contigs; keep alignment evidence thresholds fixed unless the scientific goal
+  justifies changing them. Measure aligner memory independently.
+- `chromo fix` logs within DP passes and writes `<report>.checkpoints/status.json`.
+  Use the same command plus `--resume` to reuse validated completed plans.
+  An unfinished contig restarts; a stale `running` status after SIGKILL/OOM is
+  not proof of a live job. Require successful exit and `complete` status before
+  downstream work. Scheduler dependency failures need explicit reporting.
+- Validate TSV headers before writing a scorer: the fix report uses
+  `original_contig`, whereas `clean_contigs.tsv` uses `source_contig`.
+- Compare reference sequence content when names differ, and map repeated cuts
+  back to raw coordinates with provenance before comparing tools.
+
 Before asking another agent or chat to continue an analysis, provide or create:
 
 - Reference FASTA path and assembly FASTA path for each sample.

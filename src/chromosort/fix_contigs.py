@@ -10,10 +10,11 @@ SV-like noise can be smoothed over before breakpoints are accepted.
 """
 
 import argparse
+import math
 import sys
 import time
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence
 
@@ -25,6 +26,7 @@ from .agp import (
     write_component_tsv,
 )
 from .graph import graph_node_evidence, read_gfa
+from .fix_checkpoint import FixCheckpoint, atomic_text
 from .paths import ensure_output_dirs, ensure_parent_dir
 from .reference_order import (
     alignment_source_from_args,
@@ -110,22 +112,23 @@ PROGRESS_INTERVAL_SECONDS = 30.0
 
 
 class ProgressLogger:
-    def __init__(self, stream=None, interval_seconds=PROGRESS_INTERVAL_SECONDS):
+    def __init__(self, stream=None, interval_seconds=PROGRESS_INTERVAL_SECONDS, on_log=None):
         self.stream = stream or sys.stderr
         self.interval_seconds = interval_seconds
         self.last_update = None
+        self.on_log = on_log
 
     def log(self, message):
         self.stream.write(f"{message}\n")
         self.stream.flush()
         self.last_update = time.monotonic()
+        if self.on_log is not None:
+            self.on_log(message)
 
     def maybe(self, message):
         now = time.monotonic()
         if self.last_update is None or now - self.last_update >= self.interval_seconds:
-            self.stream.write(f"{message}\n")
-            self.stream.flush()
-            self.last_update = now
+            self.log(message)
 
 
 def parse_args(argv: Optional[Sequence[str]] = None, prog: Optional[str] = None):
@@ -437,7 +440,15 @@ def parse_args(argv: Optional[Sequence[str]] = None, prog: Optional[str] = None)
     )
     from .continuity import add_arguments
     add_arguments(ap)
+    ap.add_argument("--progress-interval", type=float, default=PROGRESS_INTERVAL_SECONDS,
+                    help="Seconds between flushed stderr progress updates during planning.")
+    ap.add_argument("--checkpoint-dir",
+                    help="Planning recovery directory; defaults to <report>.checkpoints.")
+    ap.add_argument("--resume", action="store_true",
+                    help="Reuse validated completed planning checkpoints; restart unfinished contigs.")
     args = ap.parse_args(argv)
+    if not math.isfinite(args.progress_interval) or args.progress_interval <= 0:
+        ap.error("--progress-interval must be a finite positive number")
     if args.legacy_auto:
         args.all_contigs = True
     if args.legacy_auto_sensitive:
@@ -697,43 +708,62 @@ def auto_group_piece_is_supported(group, seq_len, args):
     )
 
 
-def segment_blocks_for_auto(blocks, args, include_orientation):
+def segment_blocks_for_auto(blocks, args, include_orientation, progress=None):
     nblocks = len(blocks)
     if nblocks == 0:
         return []
 
-    cost_cache = {}
-
-    def interval_cost(start, end):
-        key = (start, end)
-        if key not in cost_cache:
-            cost_cache[key] = group_support(
-                blocks[start:end],
-                include_orientation,
-            )["discordant_bp"]
-        return cost_cache[key]
-
-    # Dynamic programming: retaining a discordant block inside a segment costs
-    # its identity-weighted aligned bp; adding a breakpoint pays a fixed penalty.
+    # Visit starts in ascending order, extending each interval forward. All
+    # incoming edges to dp[start] are settled before its outgoing edges. This
+    # retains both the old addition order within each signature and the old
+    # earliest-start tie rule, without rescanning slices or caching intervals.
+    signatures = [auto_signature(block, include_orientation) for block in blocks]
+    weights = [block.weighted_bp for block in blocks]
     dp = [(float("inf"), float("inf"), None) for _ in range(nblocks + 1)]
     dp[0] = (0.0, 0, None)
-
-    for end in range(1, nblocks + 1):
-        best = dp[end]
-        for start in range(0, end):
-            previous_cost, previous_breaks, _ = dp[start]
-            if previous_cost == float("inf"):
-                continue
-            breakpoint_cost = args.breakpoint_penalty_bp if start else 0.0
-            breakpoint_count = previous_breaks + (1 if start else 0)
+    transitions = nblocks * (nblocks + 1) // 2
+    completed = 0
+    began = time.monotonic()
+    label = f"{blocks[0].contig} ({'reference/orientation' if include_orientation else 'reference'})"
+    if progress is not None:
+        progress.log(f"  planner {label}: {nblocks:,} blocks, {transitions:,} transitions")
+    for start in range(nblocks):
+        support = {}
+        dominant_weight = -float("inf")
+        previous_cost, previous_breaks, _ = dp[start]
+        breakpoint_cost = args.breakpoint_penalty_bp if start else 0.0
+        breakpoint_count = previous_breaks + (1 if start else 0)
+        for index in range(start, nblocks):
+            signature = signatures[index]
+            weight = weights[index]
+            support[signature] = support.get(signature, 0.0) + weight
+            dominant_weight = max(dominant_weight, support[signature])
+            if weight < 0:
+                dominant_weight = max(support.values())
+            # Keep sum's original first-seen signature order, including its
+            # floating-point rounding. A running total changes near-tie plans.
+            # O(s) per transition, for s distinct reference(/strand) signatures;
+            # quadratic in blocks for fixed s, with O(n+s) auxiliary memory.
+            discordant = sum(support.values()) - dominant_weight
+            end = index + 1
             candidate = (
-                previous_cost + interval_cost(start, end) + breakpoint_cost,
+                previous_cost + discordant + breakpoint_cost,
                 breakpoint_count,
                 start,
             )
+            best = dp[end]
             if (candidate[0], candidate[1]) < (best[0], best[1]):
-                best = candidate
-        dp[end] = best
+                dp[end] = candidate
+            completed += 1
+            if progress is not None and completed % 4096 == 0:
+                progress.maybe(
+                    f"  planner {label}: {completed:,}/{transitions:,} transitions "
+                    f"({100 * completed / transitions:.1f}%), "
+                    f"elapsed {time.monotonic() - began:.1f}s"
+                )
+    if progress is not None:
+        progress.log(f"  planner {label}: complete; {completed:,} transitions, "
+                     f"elapsed {time.monotonic() - began:.1f}s")
 
     groups = []
     end = nblocks
@@ -790,22 +820,29 @@ def same_ref_orientation_plan_is_complex(groups, args):
     return False
 
 
-def auto_orientation_groups(blocks, args):
+def auto_orientation_groups(blocks, args, progress=None):
     return merge_adjacent_auto_groups_by_signature(
-        segment_blocks_for_auto(blocks, args, True),
+        segment_blocks_for_auto(blocks, args, True, progress),
         True,
     )
 
 
-def auto_include_orientation(blocks, args):
+def auto_include_orientation(blocks, args, progress=None, checkpoint=None):
     if not has_split_signal(blocks, True):
         return False
     if args.mode in {"comprehensive", "sensitive"}:
         return True
     if args.mode == "chromosome":
         return False
-    groups = auto_orientation_groups(blocks, args)
-    return same_ref_orientation_plan_is_complex(groups, args)
+    key = checkpoint.key("orientation", blocks[0].contig, 0, blocks, args) if checkpoint else None
+    cached = checkpoint.load(key) if checkpoint else None
+    if cached is not None:
+        return cached["include_orientation"]
+    groups = auto_orientation_groups(blocks, args, progress)
+    result = same_ref_orientation_plan_is_complex(groups, args)
+    if checkpoint:
+        checkpoint.save(key, {"include_orientation": result})
+    return result
 
 
 def merge_adjacent_auto_groups_by_signature(groups, include_orientation=True):
@@ -866,7 +903,7 @@ def count_smoothed_transitions(groups, include_orientation=True):
     return count
 
 
-def all_requested_contigs(fasta_path, blocks_by_contig, args, progress=None):
+def all_requested_contigs(fasta_path, blocks_by_contig, args, progress=None, checkpoint=None):
     requested = []
     records_seen = 0
     for name, _, _ in iter_fasta_records(fasta_path):
@@ -878,6 +915,8 @@ def all_requested_contigs(fasta_path, blocks_by_contig, args, progress=None):
             include = has_split_signal(blocks, False) or auto_include_orientation(
                 blocks,
                 args,
+                progress,
+                checkpoint,
             )
         if include:
             requested.append(name)
@@ -1009,7 +1048,7 @@ def build_split_plan(contig, seq_len, blocks, args):
     )
 
 
-def build_smoothed_split_plan(contig, seq_len, blocks, args):
+def build_smoothed_split_plan(contig, seq_len, blocks, args, progress=None, checkpoint=None):
     if not blocks:
         return ContigPlan(
             contig=contig,
@@ -1025,7 +1064,7 @@ def build_smoothed_split_plan(contig, seq_len, blocks, args):
             reason="Only one passing alignment block was found.",
         )
 
-    include_orientation = auto_include_orientation(blocks, args)
+    include_orientation = auto_include_orientation(blocks, args, progress, checkpoint)
     if not has_split_signal(blocks, False) and not include_orientation:
         return ContigPlan(
             contig=contig,
@@ -1044,7 +1083,7 @@ def build_smoothed_split_plan(contig, seq_len, blocks, args):
         )
 
     groups = merge_adjacent_auto_groups_by_signature(
-        segment_blocks_for_auto(blocks, args, include_orientation),
+        segment_blocks_for_auto(blocks, args, include_orientation, progress),
         include_orientation,
     )
     initial_unsupported = [
@@ -1148,7 +1187,7 @@ def build_smoothed_split_plan(contig, seq_len, blocks, args):
     )
 
 
-def build_plans(fasta_path, requested, blocks_by_contig, args, progress=None):
+def build_plans(fasta_path, requested, blocks_by_contig, args, progress=None, checkpoint=None):
     if progress is not None:
         progress.log("Loading assembly FASTA lengths...")
     seq_lengths = {name: len(seq) for name, _, seq in iter_fasta_records(fasta_path)}
@@ -1160,6 +1199,18 @@ def build_plans(fasta_path, requested, blocks_by_contig, args, progress=None):
     plans: Dict[str, ContigPlan] = {}
     update_every = max(1, len(requested) // 10) if requested else 1
     for index, contig in enumerate(requested, start=1):
+        blocks = blocks_by_contig.get(contig, [])
+        if progress is not None:
+            progress.log(f"Planning contig {index:,}/{len(requested):,}: {contig}; "
+                         f"{len(blocks):,} blocks")
+        key = checkpoint.key("plan", contig, seq_lengths.get(contig), blocks, args) if checkpoint else None
+        cached = checkpoint.load(key) if checkpoint else None
+        if cached is not None:
+            cached["pieces"] = [SplitPiece(**piece) for piece in cached["pieces"]]
+            plans[contig] = ContigPlan(**cached)
+            if progress is not None:
+                progress.log(f"  Reused completed plan: {contig}")
+            continue
         if contig not in seq_lengths:
             plans[contig] = ContigPlan(
                 contig=contig,
@@ -1167,8 +1218,7 @@ def build_plans(fasta_path, requested, blocks_by_contig, args, progress=None):
                 pieces=[],
                 reason="Requested contig was not found in the assembly FASTA.",
             )
-            continue
-        if args.mode == "sensitive":
+        elif args.mode == "sensitive":
             plans[contig] = build_split_plan(
                 contig,
                 seq_lengths[contig],
@@ -1181,7 +1231,11 @@ def build_plans(fasta_path, requested, blocks_by_contig, args, progress=None):
                 seq_lengths[contig],
                 blocks_by_contig.get(contig, []),
                 args,
+                progress,
+                checkpoint,
             )
+        if checkpoint:
+            checkpoint.save(key, asdict(plans[contig]))
         if progress is not None and (
             index == len(requested) or index % update_every == 0
         ):
@@ -1246,7 +1300,7 @@ def write_fixed_fasta(path, fasta_path, plans, args, progress=None):
                 f"emitted {emitted_records:,}"
             )
 
-    with open(path, "w") as out:
+    with atomic_text(path) as out:
         for name, header, seq in iter_fasta_records(fasta_path):
             records_seen += 1
             plan = plans.get(name)
@@ -1362,7 +1416,7 @@ def write_report(path, requested, plans):
         "reason",
     ]
     ensure_parent_dir(path)
-    with open(path, "w") as out:
+    with atomic_text(path) as out:
         out.write("\t".join(header) + "\n")
         for contig in requested:
             plan = plans[contig]
@@ -1602,7 +1656,7 @@ def write_graph_report(path, requested, plans, graph):
         "graph_note",
     ]
     ensure_parent_dir(path)
-    with open(path, "w") as out:
+    with atomic_text(path) as out:
         out.write("\t".join(header) + "\n")
         for contig in requested:
             plan = plans[contig]
@@ -1663,6 +1717,19 @@ def graph_guard_fix_warnings(requested, plans, graph, stream=None):
 
 def main(argv: Optional[Sequence[str]] = None, prog: Optional[str] = None):
     args = parse_args(argv, prog=prog)
+    directory = Path(args.checkpoint_dir or str(args.report) + ".checkpoints")
+    try:
+        explicit_requested, bundle = prepare_fix(args)
+        with FixCheckpoint(directory, args.resume) as checkpoint:
+            progress = ProgressLogger(interval_seconds=args.progress_interval, on_log=checkpoint.note)
+            progress.log(f"Recovery status: {directory / 'status.json'}")
+            run_fix(args, progress, checkpoint, explicit_requested, bundle)
+    except (ValueError, OSError) as exc:
+        sys.stderr.write(f"ERROR: {exc}\n")
+        sys.exit(2)
+
+
+def prepare_fix(args):
     from .manifest import resolve_manifest_args
     bundle = resolve_manifest_args(args)
     if args.graph_report and not args.gfa:
@@ -1687,8 +1754,10 @@ def main(argv: Optional[Sequence[str]] = None, prog: Optional[str] = None):
     if not args.reviewed_plan and not explicit_requested and not args.all_contigs:
         sys.stderr.write("ERROR: provide at least one contig via --contigs/--contigs-file or use --all\n")
         sys.exit(2)
+    return explicit_requested, bundle
 
-    progress = ProgressLogger()
+
+def run_fix(args, progress, checkpoint, explicit_requested, bundle):
     if args.reviewed_plan:
         target_desc = "reviewed-plan target contig(s)"
     elif args.all_contigs:
@@ -1746,6 +1815,7 @@ def main(argv: Optional[Sequence[str]] = None, prog: Optional[str] = None):
                 blocks_by_contig,
                 args,
                 progress=progress,
+                checkpoint=checkpoint,
             )
             if args.all_contigs
             else explicit_requested
@@ -1758,6 +1828,7 @@ def main(argv: Optional[Sequence[str]] = None, prog: Optional[str] = None):
             blocks_by_contig,
             args,
             progress=progress,
+            checkpoint=checkpoint,
         )
         apply_breakpoint_guard(plans, args)
         from .continuity import assess_plans
