@@ -267,3 +267,7 @@ corresponding executor command.
 The publication candidate supports `--manifest` for the relevant reference-alignment stage.
 See [labeled reference semantics]({{ '/labeled-references/' | relative_url }}), [supervised review]({{ '/commands/workflow/' | relative_url }}),
 and [read evidence figures]({{ '/commands/reads/' | relative_url }}). Legacy single-reference arguments remain supported.
+
+## FASTA-first assembly entry
+
+`chromo eval assembly --assembly-fasta assembly.fa --ref-fasta reference.fa --paf alignment.paf --sample SAMPLE --output-dir results/eval` creates sequence-preserving placement reports, suspicious inspection events and a linked investigation dashboard. Use `--manifest` for labeled references. This does not replace detailed `eval fix` breakpoint planning. See the [FASTA-first workflow](../fasta-first-workflow.md).

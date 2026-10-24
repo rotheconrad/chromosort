@@ -108,3 +108,5 @@ before they are used as inputs to another alignment-dependent command.
 
 - [Assembly investigation acceptance]({{ '/assembly-investigation-acceptance/' | relative_url }})
 - [Assembly migration checklist]({{ '/assembly-migration-checklist/' | relative_url }})
+
+Start with the [FASTA-first assembly workflow](fasta-first-workflow.md): evaluate, investigate, review, curate and realign. Human commands and agent JSON operations share the same evidence.

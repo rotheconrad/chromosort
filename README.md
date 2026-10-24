@@ -282,3 +282,5 @@ scaffolding tools.
 | `0.1.2` | Raised the default auto-split query-span support threshold to 5% so small terminal off-target blocks are reported for review instead of being cut automatically. |
 | `0.1.1` | Tightened `chromo fix` breakpoint placement by collapsing adjacent same-reference/orientation runs, added complex same-reference orientation detection, added a run-level auto breakpoint budget, protected strong multi-reference split candidates during `chromo sort`, and documented the fix-before-sort workflow for suspected misjoins. |
 | `0.1.0` | Initial public package with `chromo sort`, `chromo fix`, `chromo scaffold`, duplicate-overlap filtering, user-nominated contig splitting, conservative auto smoothing, inferred/fixed-gap scaffolding, and synthetic tests. |
+
+The [FASTA-first workflow](docs/fasta-first-workflow.md) starts with `chromo eval assembly`, opens source-bound findings with `chromo investigate`, recruits original FASTQ reads, and hands explicit decisions to reviewed curation.

@@ -666,3 +666,7 @@ inserted and the right flank overlap trimmed.
 ## Publication candidate
 
 For the publication workflow, use [scan, explicit review, replay and fresh validation]({{ '/commands/workflow/' | relative_url }}) with [labeled references]({{ '/labeled-references/' | relative_url }}).
+
+## Flagship FASTA-first review cycle
+
+New assembly projects should start with the [FASTA-first workflow](fasta-first-workflow.md). It combines `eval assembly`, `investigate`, original-FASTQ recruitment, explicit reviewed curation and fresh-stage alignment. Sorting, fixing, scaffolding and gap filling are selected operations within that cycle, not mandatory successive transformations.

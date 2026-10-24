@@ -20,10 +20,12 @@ alignments. Install the Python dependency in the same environment as ChromoSort:
 python -m pip install -e '.[assembly]'
 # Install minimap2 and mafft using your existing conda/Pixi/Homebrew environment.
 chromo investigate --project "$HOME/Library/Application Support/ChromoSort/PI227687" \
-  import --sample PI227687 --run LeeV3 \
-  /absolute/path/PI227687.bp.p_ctg.gfa /absolute/path/PI227687.bp.p_utg.gfa
-chromo investigate --project "$HOME/Library/Application Support/ChromoSort/PI227687" serve
+  init --evaluation /analysis/evaluation --sample PI227687 --run LeeV3 \
+  --producer hifiasm
+chromo serve --project "$HOME/Library/Application Support/ChromoSort/PI227687"
 ```
+
+Start with `chromo eval assembly` as described in the [FASTA-first workflow](../fasta-first-workflow.md). A graph is optional during initialization; `attach-graph` adds exact matching topology later, and `import` adds unitig products.
 
 Open the printed loopback URL. Its token authorizes this local session; keep it
 local. File/folder discovery is bounded, imports run in the background, and source
@@ -133,3 +135,7 @@ through the 117l/243l/225l comparison, `utg005335l`, the 15 C/T reads, candidate
 117l-like left flank in three recruited reads with mixed qualities. The strongest
 illustrated read stops 8,674 bases before the first C/T marker. No original C/T
 read reaches neighbor-only sequence. Genomic origin remains unresolved.
+
+## FASTA-first entry, recruitment and reviewed handoff
+
+Use `init --evaluation DIR` (or `--manifest` / `--assembly-fasta`) before `serve`. Add exact contig topology with `attach-graph`; recruit original FASTQ with `recruit`; attach the cohort to a unitig comparison with `attach-reads`; export explicit decisions with `review`. The browser Saved panel provides the same review handoff. See the complete [FASTA-first workflow](../fasta-first-workflow.md) for executable recipes, provenance and limits.

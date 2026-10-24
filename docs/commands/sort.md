@@ -318,3 +318,14 @@ done
 The publication candidate supports `--manifest` for the relevant reference-alignment stage.
 See [labeled reference semantics]({{ '/labeled-references/' | relative_url }}), [supervised review]({{ '/commands/workflow/' | relative_url }}),
 and [read evidence figures]({{ '/commands/reads/' | relative_url }}). Legacy single-reference arguments remain supported.
+
+## Preserve evidence on the first pass
+
+For a new assembly, prefer `chromo eval assembly` before producing a filtered
+FASTA. It emits sequence-preserving placement and review reports. If running
+sort directly, use `--retain-all --reports-only` for inspection, or `--retain-all`
+for a FASTA that retains unresolved input contigs. In manifest mode copies are
+preserved by default; filtering within a declared copy is explicit. A
+`duplicate_overlap` or short-alignment label is a processing recommendation,
+not proof that a real sequence copy is dispensable. See the
+[FASTA-first workflow](../fasta-first-workflow.md).

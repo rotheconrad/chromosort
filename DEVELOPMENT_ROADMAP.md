@@ -116,3 +116,38 @@ records transferred, deliberately deferred and historical-format/data dependenci
 No PanSpy or PanSeer edits, data mutations, automatic assignments, scaffold joins,
 CI changes, remote pushes or releases were performed. The 15-read origin remains
 unresolved; the 8,674-base missing link is explicitly retained.
+
+## FASTA-first workflow refinement (24 October 2026)
+
+The flagship workflow starts with `eval assembly`, follows suspicious findings
+through `investigate`, and uses explicit reviewed `sort`, `fix`, `gapfill` and
+`scaffold` stages as appropriate. `plot` and the investigation server communicate
+each stage. This is an iterative review cycle, not a mandatory linear pipeline.
+
+Implementation milestones:
+
+1. Sequence-preserving assembly evaluation, checked manifest generation and a
+   stable native-contig review queue; FASTA-first investigation initialization
+   with optional sequence-verified graph attachment.
+2. Original FASTQ/gzip recruitment with exact bases/qualities, bounded output,
+   explicit search scope, whole-input identity and reusable provenance. Distinguish
+   local-window mappings from whole-assembly competition.
+3. Source-bound findings exported into existing reviewed workflow decisions;
+   explicit defer/no-edit outcomes; one existing apply executor and fresh-stage
+   alignment requirements.
+4. Synthetic and PI227687 validation, browser handoffs, two independent reviews,
+   operator documentation and agent instructions. Validate original FASTQ on
+   Sapelo2; never relabel the historical 213-read subset as a complete input run.
+
+Large inputs/caches remain outside the repository and cloud sync. Preserve
+existing landmark receipts and the unresolved C/T phase conclusion. No changes
+to CI triggers, runners, storage or release publishing are needed.
+
+Refinement status: milestones 1–3 implemented. Milestone 4 local validation and
+both review passes completed: 447 Python tests, 15 synthetic browser checks,
+four authentic browser handoffs and the real FASTA→graph→C/T→defer replay pass.
+Original FASTQ validation is pending explicit Sapelo2 staging authorization after
+automatic approval review rejected the source/recipe transfer; no Slurm job was
+submitted and no fresh full-input success is claimed. Human/agent docs and the
+opt-in full-input validation script are ready. The earlier durable PI227687
+project is preserved; new validation artifacts live under `/private/tmp`.

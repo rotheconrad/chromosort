@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — FASTA-first investigation workflow
+
+- Add sequence-preserving `eval assembly` placement/ambiguity/copy review queues,
+  a checked input manifest and native-contig investigation dashboard links.
+- Initialize investigations from FASTA or evaluated inputs; attach exact matching
+  contig topology later while preserving historical findings and source identity.
+- Recruit original FASTQ/gzip records by focal mapping or exact anchors, retaining
+  bases, qualities, input identity and declared selection scope; reuse cohorts
+  across verified graph attachment without inventing unitig recruitment.
+- Export explicit saved-finding reviews into the existing checked workflow
+  executor, with defer defaults, carried-forward decisions and tamper checks.
+- Add `chromo serve`, operator/agent instructions and optional PI227687 validators.
+
 ## Unreleased — fix planner scalability and recovery
 
 - Accumulate interval support without rescanning blocks or retaining a quadratic

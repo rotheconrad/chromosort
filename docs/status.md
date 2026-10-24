@@ -126,3 +126,13 @@ evidence inspection and pending reversible proposals. See [the guide](commands/i
 [acceptance record](assembly-investigation-acceptance.md) and
 [migration checklist](assembly-migration-checklist.md). This does not change the
 existing correction policy or authorize automatic scaffold joins.
+
+## FASTA-first workflow refinement
+
+The working checkout now adds `eval assembly` for sequence-preserving placement
+and inspection events, `investigate init` from FASTA/evaluation/manifest, later
+exact graph attachment, original FASTQ recruitment, checked read-bundle reuse,
+and findings-to-reviewed-workflow handoffs. `chromo serve` is a convenience alias
+for the same local investigation server. No CI/release workflow was changed.
+See [the workflow](fasta-first-workflow.md) and [acceptance](assembly-investigation-acceptance.md)
+for validated scope and original-read validation limits.

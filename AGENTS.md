@@ -242,3 +242,55 @@ Before asking another agent or chat to continue an analysis, provide or create:
 Prefer general statements over crop-specific assumptions. Reference names such
 as `Gm18` are examples; the same logic applies to other species, assemblies,
 and chromosome naming schemes.
+
+## FASTA-First Investigation Contract
+
+Read `docs/fasta-first-workflow.md` before starting a new assembly investigation.
+The flagship cycle is `eval` → `investigate` → explicit reviewed curation → fresh
+alignment → `eval`; `sort`, `fix`, `gapfill` and `scaffold` are conditional stages.
+Use `plot` to communicate intermediate states and `investigate serve` for linked
+evidence. Gap filling that takes scaffold FASTA/AGP follows scaffolding.
+
+1. Preserve the original FASTA and graph products, native IDs, sample/run labels,
+   exact input hashes and aligner parameters. Never treat filename similarity as
+   source identity. `eval assembly` writes no edited FASTA and retains all records.
+2. Start with `chromo eval assembly` on a checked manifest or original
+   FASTA/reference/PAF, then `investigate init --evaluation`. Add requested contigs
+   from suspicious plots with `eval assembly --contigs`. Sequence-only sources
+   have unknown topology, not evidence of isolation. `attach-graph` requires
+   exact all-record sequence identity.
+3. A single primary alignment representation suffices for normal placement.
+   For investigations preserve alternative mappings in raw PAF (`--secondary=yes`)
+   and choose scoring inclusion separately. The earlier secondary=no recipes
+   remain useful for a primary-only placement product, but must not be described
+   as exhaustive competing-copy evidence. Do not sum alternate-reference support
+   as independent biological votes.
+4. Recruit from original FASTQ/FASTQ.gz with `investigate recruit`, preserving
+   bases/qualities and whole-input identity. Window mapping is conditional on its
+   target pool; exact anchors can miss reads; selected subsets are not whole-run
+   coverage or allele frequency. Never call a replay over 213 retained reads a
+   new scan of the whole PI227687 run. Use scheduled compute near large inputs.
+5. Use `gafprep`, `graph-map` and `reads` for targeted graph/read evidence, while
+   retaining native coordinates and projection methods. Follow graph overlaps,
+   corresponding unitigs, local alignment, original read bases and qualities,
+   competing copies, and distinguishing flanks only as needed for the question.
+6. Save findings with source revisions, event/interval identity, exact query
+   arguments, evidence scope, alternatives and a clear rationale. After attaching
+   a graph, historical findings stay on the old sequence-only source; explicitly
+   reselect/recompute and save a new finding on the active graph before review.
+7. `investigate review` or Saved → Review finding exports a source-bound handoff.
+   Defer unresolved evidence. Accepting an inspect event acknowledges review,
+   not an edit. Other pending events block apply. Run the emitted existing
+   `workflow apply --plan-only --investigation-review ...` command before an
+   explicitly authorized apply; do not create another executor or translate free
+   text/graph edges into joins. Reviewer labels must truthfully identify the
+   actual reviewer (including an agent when appropriate).
+8. After any FASTA change, realign and evaluate the new exact stage. Report input
+   and output paths, hashes, commands, scope, validation, remaining uncertainty
+   and the next concrete decision. Separate software acceptance from biological
+   validation. Keep PI227687's C/T genomic origin unresolved unless new molecular
+   evidence actually closes the phase gap.
+
+Humans and agents use the same commands and `investigate query` JSON operations;
+there is no agent-only curation bypass. See `docs/agent-task-recipes.md` for a
+replayable task contract.

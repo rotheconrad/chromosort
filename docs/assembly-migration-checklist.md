@@ -86,3 +86,19 @@ not an implementation defect to be replaced with an automatic assignment.
 
 No CI workflows, release tags, artifact retention, paid runners or remote
 publishing were changed. The new full-data/browser acceptance tools are opt-in.
+
+## FASTA-first follow-up
+
+Transferred follow-up capabilities now include `eval assembly`, FASTA-first
+`investigate init`, later exact graph attachment, `recruit` from original FASTQ,
+late checked cohort attachment, `serve` convenience, and explicit saved-finding
+handoffs into the existing reviewed executor. Human and agent instructions are
+in [the workflow](fasta-first-workflow.md) and repository `AGENTS.md`.
+
+The prior deferred setup/recruitment/handoff gaps are implemented. The remaining
+full-original PI227687 recruitment acceptance is explicitly pending authorization
+to stage source and recipe to Sapelo2; local subset replay is not substituted for
+that result. Historical findings remain source-bound after graph attachment and
+require explicit re-examination before a current-source review. Topology-only
+GFAs and automatic biological assignments remain outside the exact attachment
+contract. See [acceptance](assembly-investigation-acceptance.md).

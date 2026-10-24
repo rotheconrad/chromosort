@@ -157,3 +157,59 @@ rewriting provenance after copying. Four saved landmarks expose physical ends,
 the one-base alignment, C/T candidate evidence and the unresolved neighbor phase
 link. See the [migration checklist](assembly-migration-checklist.md) for launch
 instructions, final validation counts, independent reviews and deferred limits.
+
+## FASTA-first refinement acceptance (24 October 2026)
+
+The new workflow was validated in
+`/private/tmp/chromosort-fasta-validation` (a disposable local validation
+workspace, outside Git/cloud sync). Original datasets and the earlier durable
+investigation remain unchanged.
+
+- Extracted FASTA from the complete primary GFA, then ran `chromo eval assembly`
+  against the authentic Wm82.a6 reference and existing `before.paf`.
+- Retained all 2,572 records and 1,096,050,566 bases. The evaluation nominated
+  2,539 inspection events, including explicitly selected 031l/117l/243l/225l.
+  Counts are operational review nominations, not confirmed assembly defects.
+- Initialized a sequence-only source, then attached the exact complete primary
+  graph and imported the processed-unitig source. Native IDs and evaluation
+  identities survived the handoff; topology absence was explicit before attach.
+- Used the new recruitment path on the **historical 213-read subset**. Both
+  exact-anchor replay and actual minimap2 window recruitment retained the original
+  read bytes. This does not validate a new scan of the complete original FASTQ.
+- Recomputed the four-contig component, one-base insertion, 15 C/T cohort,
+  complete-source candidate signature scan, 1076l signature, lack of C/T neighbor
+  bridges, the three-read 500-base context and the unresolved 8,674-base phase gap.
+- Opened a real evaluation finding through the browser into the correct native
+  contig/event/assembly binding, inspected reference evidence and exported a
+  deferred finding. The export left 2,538 other events pending and changed no
+  sequence. Pending events still block reviewed apply.
+
+The checked replay is `scripts/validate_fasta_first_handoff.py`. Its successful
+receipt is `verified-handoff-v2/summary.json` under the validation workspace;
+individual query JSON files retain exact source/context arguments. The prior
+attempt correctly rejected a comparison interval lacking its context revision;
+the replay now supplies the required binding. The general script takes
+`--project`, `--recruited-bundle` and a new `--output` directory.
+
+Final local checks: 447 Python tests, 15 synthetic browser checks, four authentic
+browser handoff checks, Ruff, CLI smoke checks and wheel/sdist packaging passed.
+Two review records document findings and repairs:
+[review A](reviews/fasta-first-review-a.md) and
+[review B](reviews/fasta-first-review-b.md). No CI resources, remote release or
+biological curation approval was involved.
+
+### Full-original FASTQ validation pending
+
+The original compressed PI227687 FASTQ remains on Sapelo2 at
+`/work/waplab/USDA-ARS-GBRU-Sequencing/PI227687.fastq.gz` (24,724,265,508 bytes).
+Read-only access verified its presence. A fresh whole-input recruitment run was
+**not submitted**: automatic approval review rejected staging repository source
+and the PI227687 recruitment recipe to that host pending explicit transfer
+permission. This is a validation limit, not a successful full-input run.
+
+`scripts/validate_original_read_recruitment.py` is ready to run on a compute node
+with the historical manifest. Default mode requires the original compressed
+FASTQ checksum and compares recruited bytes/counts against the historical result.
+`--subset-replay` is explicitly a narrower regression check. Prepared scratch-job
+settings are one CPU, 4 GB and two hours; retain job ID, stderr, exact source hash
+and the resulting `scan-receipt.json` when the authorized run completes.

@@ -63,6 +63,8 @@ nav:
     url: /benchmarks/
   - title: Release preparation
     url: /release-preparation/
+  - title: FASTA-first workflow
+    url: /fasta-first-workflow/
   - title: Workflows
     url: /workflows/
     children:
@@ -185,6 +187,8 @@ nav:
         url: /commands/scaffold/
       - title: reads
         url: /commands/reads/
+      - title: serve
+        url: /commands/serve/
       - title: investigate
         url: /commands/investigate/
       - title: Investigation acceptance

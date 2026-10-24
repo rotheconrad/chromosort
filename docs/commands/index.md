@@ -22,3 +22,5 @@ ChromoSort exposes one top-level command, `chromo`, with thirteen subcommands. E
 | [`chromo gapfill`](https://rotheconrad.github.io/chromosort/commands/gapfill/) | plan and optionally apply reviewed graph-supported fills between adjacent sorted contigs using guarded GFA paths and optional support evidence. |
 | [`chromo reads`]({{ '/commands/reads/' | relative_url }}) | render native/reversed read evidence and replay static figures. |
 | [`chromo workflow`]({{ '/commands/workflow/' | relative_url }}) | collect proposals, record decisions, replay edits, realign and validate. |
+
+The flagship entry is [eval assembly](eval.md), followed by [investigate](investigate.md) and [serve](serve.md) for shared evidence review. See the [FASTA-first workflow](../fasta-first-workflow.md) before choosing a curation stage.

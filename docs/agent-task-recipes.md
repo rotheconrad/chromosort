@@ -179,3 +179,26 @@ If Ruby/Bundler is available:
 ```bash
 make docs-check
 ```
+
+## FASTA-first investigation and reviewed curation
+
+Follow the [flagship workflow](fasta-first-workflow.md). A task handoff must name
+one exact assembly stage, reference/alignment identities, sample/run/product,
+its evaluation directory and active local investigation directory. Keep datasets
+and active databases outside Git/cloud sync.
+
+| Stage | Agent action | Human-readable deliverable |
+| --- | --- | --- |
+| Evaluate | `eval assembly`, explicit `--contigs` for plot findings | Retention accounting, review queue, thresholds and alternatives |
+| Investigate | `init`, optional `attach-graph`, `query` or `serve` | Source-qualified native selection and evidence interpretation |
+| Recruit | `recruit` original FASTQ, optional `attach-reads` | Original-input identity, searched windows, selected count, exclusions and scope |
+| Review | Save finding; `review` with truthful reviewer and rationale | Deferred/accepted/rejected event, immutable evidence, pending events and plan command |
+| Curate | Existing reviewed planner/apply and stage-specific command | Explicit edit geometry, audit trail, AGP and accounting |
+| Validate | Fresh alignment, `eval`, `plot` | Before/after evidence and unresolved questions |
+
+Do not infer a review decision from a successful test, best alignment, GFA edge,
+exact assembly uniqueness or overlapping read chains. Record `defer` when evidence
+is unresolved. An `inspect` event is not an executable cut. A saved historical
+finding is not automatically rebound when the active graph changes. Report which
+results came from the full original read file versus a previously recruited
+subset, and which mappings competed over full products versus selected windows.

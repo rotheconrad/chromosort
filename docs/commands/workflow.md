@@ -232,3 +232,14 @@ acknowledgement and makes no sequence change. Scripted repairs using known
 development coordinates demonstrate repair/replay capability under supplied
 decisions; they do not establish autonomous discovery, biological classification
 or human/agent review performance.
+
+## Investigation evidence handoff
+
+`chromo eval assembly` emits a compatible inspection-only scan. Saved findings
+can be exported by `chromo investigate review` or the workbench's **Review
+finding** dialog. Pass the emitted `handoff.json` as
+`workflow apply --investigation-review` together with its exact decision table.
+The handoff is validated and recorded in plan/apply audits. Unreviewed events
+remain pending and block apply; accepting `inspect` never edits sequence.
+Use `--plan-only` first and a fresh output directory for the explicitly reviewed
+apply. See the [FASTA-first workflow](../fasta-first-workflow.md).
