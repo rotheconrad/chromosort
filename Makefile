@@ -33,6 +33,7 @@ smoke:
 	$(CHROMO) gapfill --help
 	$(CHROMO) reads --help
 	$(CHROMO) workflow --help
+	$(CHROMO) investigate --help
 
 diff-check:
 	git diff --check

@@ -12,3 +12,5 @@ prune temp
 prune build
 prune dist
 prune benchmarks
+
+recursive-include src/chromosort/investigation_web *.html *.js *.css

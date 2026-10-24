@@ -39,9 +39,9 @@ bases/qualities and recruited-subset scope remain visible. No nested explorers.
 
 ## Milestones and validation gates
 
-1. **Discovery and plan — in progress.** Inspect ChromoSort architecture/workflows,
+1. **Discovery and plan — complete.** Inspect ChromoSort architecture/workflows,
    source closure and real acceptance bundles; record integration boundaries.
-2. **Independent scientific engine and adapter.** Extract baseline source/tests;
+2. **Independent scientific engine and adapter — complete.** Extract baseline source/tests;
    add CLI import/query/serve, source provenance and ChromoSort decision linkage.
    Run transferred regressions and integration checks. Two independent reviews.
 3. **Coherent investigation workbench.** Oriented graph/whole assembly/reference,
@@ -77,3 +77,20 @@ reference/manifest adapters, UI acceptance coverage and transfer checklist.
 PanSpy's 241 backend tests and 11 focused browser checks are historical reference
 only; they do not validate this integration. Baseline has no selected project
 license: preserve owner-authorized migration attribution without inventing one.
+
+### Milestone 1 completion — 2026-10-24
+
+Extracted the private scientific closure and 204 transferred regressions. Added
+assembly-only CLI/async loopback adapter, revision-bound findings and exact
+manifest-sequence curation binding. Two independent code reviews are recorded in
+`docs/reviews/assembly-migration/milestone1-review-{a,b}.md`; repaired parsed-file
+identity races, fractional-coordinate acceptance, incomplete export, failed-import
+exit status and a foreign pangenome finding/binding loophole. Regression suite
+passed 393 tests at the first integrated checkpoint; subsequent targeted additions
+also pass. Ruff and wheel/sdist packaging pass.
+
+Authentic API acceptance also passes, including fresh complete-source minimap2
+competitions. Details and reproducible commands are in
+`docs/assembly-investigation-acceptance.md`. The interactive C/T signature search
+and independent whole-source alternative mapping have explicitly different scopes.
+UI acceptance and two independent UI reviews remain in progress.
