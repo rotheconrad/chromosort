@@ -136,6 +136,14 @@ was accepted or rejected.
 | `--components` / default `<output-fasta>.components.tsv` | Human-readable provenance table mirroring the fixed AGP rows. |
 | `--submission-checklist` / default `<output-fasta>.submission_checklist.tsv` | FASTA/AGP consistency checks and file manifest for downstream submission packaging. |
 | `--graph-report` | Optional graph context TSV when `--gfa` is provided. Defaults to the `--report` path with a `.graph.tsv` suffix. |
+| `<report>.checkpoints/` / `--checkpoint-dir` | Completed planning checkpoints and `status.json` for interruption recovery with `--resume`. Only state `complete` confirms the run finished writing all outputs. These JSON files are recovery state, not partial scientific reports. |
+
+**Schema distinction:** the fix report's source-ID column is `original_contig`.
+The separate `clean_contigs.tsv` audit table uses `source_contig`. Match the
+actual file's header to its documented table before writing a downstream scorer;
+do not transfer column names between these schemas. Check required columns
+before launching expensive analyses and report a useful error listing missing
+columns and the observed header.
 
 **Table 4. Example split report rows.** Selected columns from a sensitive-mode
 fixture show how one source contig can become multiple reference-labeled pieces.

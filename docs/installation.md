@@ -13,6 +13,16 @@ Pixi when you prefer Pixi's project task runner and lockable environment
 workflow. Use a plain Python editable install for lightweight code work in
 generic automation harnesses.
 
+This package requires **Python 3.9–3.12** (`>=3.9,<3.13`). A cluster default of
+Python 3.13 or newer will be rejected by pip. Select a compatible conda/Pixi
+environment or discover the site's exact Python module name before installing;
+module names and available versions vary by cluster. Use `python -m pip` from
+that environment and record `python --version`, `python -m pip show chromosort`,
+and `command -v chromo` with the run. Do not ignore module-load failures or assume
+that a login-shell environment is also active inside a batch job. See the
+[fix run contract]({{ '/commands/fix/' | relative_url }}#cluster-and-agent-run-contract)
+for progress, recovery, dependency handling and resource estimation.
+
 ## Installation With Mamba
 
 Install Mambaforge, Miniforge, or another conda-compatible distribution with

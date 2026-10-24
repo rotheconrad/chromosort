@@ -1,0 +1,118 @@
+{
+  "python": "3.9.6 (default, May 22 2026, 11:13:45) \n[Clang 21.0.0 (clang-2100.1.1.101)]",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "seed": 42,
+  "include_orientation": false,
+  "repeats": 3,
+  "scope": "planner only; timings without tracing; peak traced allocations excluding input construction",
+  "rows": [
+    {
+      "planner": "legacy",
+      "blocks": 128,
+      "references": 20,
+      "median_seconds": 0.28437887500000003,
+      "seconds": [
+        0.28437887500000003,
+        0.286198167,
+        0.28180874999999994
+      ],
+      "peak_auxiliary_bytes": 979192
+    },
+    {
+      "planner": "incremental",
+      "blocks": 128,
+      "references": 20,
+      "median_seconds": 0.0035754999999999537,
+      "seconds": [
+        0.0037062080000000996,
+        0.0035754999999999537,
+        0.003382999999999914
+      ],
+      "peak_auxiliary_bytes": 37254
+    },
+    {
+      "planner": "legacy",
+      "blocks": 256,
+      "references": 20,
+      "median_seconds": 2.1180810840000004,
+      "seconds": [
+        2.123366291,
+        2.1180810840000004,
+        2.0607626249999997
+      ],
+      "peak_auxiliary_bytes": 3979448
+    },
+    {
+      "planner": "incremental",
+      "blocks": 256,
+      "references": 20,
+      "median_seconds": 0.013468500000000105,
+      "seconds": [
+        0.013693790999999678,
+        0.013468500000000105,
+        0.013433916000000323
+      ],
+      "peak_auxiliary_bytes": 62982
+    },
+    {
+      "planner": "incremental",
+      "blocks": 512,
+      "references": 20,
+      "median_seconds": 0.0552975,
+      "seconds": [
+        0.056067291999999824,
+        0.05452362499999985,
+        0.0552975
+      ],
+      "peak_auxiliary_bytes": 114226
+    },
+    {
+      "planner": "incremental",
+      "blocks": 1024,
+      "references": 20,
+      "median_seconds": 0.2174188749999999,
+      "seconds": [
+        0.2230903340000001,
+        0.21178474999999963,
+        0.2174188749999999
+      ],
+      "peak_auxiliary_bytes": 224998
+    },
+    {
+      "planner": "incremental",
+      "blocks": 2048,
+      "references": 20,
+      "median_seconds": 0.9037552500000015,
+      "seconds": [
+        0.8960079580000002,
+        0.9137192919999997,
+        0.9037552500000015
+      ],
+      "peak_auxiliary_bytes": null
+    },
+    {
+      "planner": "incremental",
+      "blocks": 4096,
+      "references": 20,
+      "median_seconds": 3.55735125,
+      "seconds": [
+        3.6260420000000018,
+        3.5378164159999983,
+        3.55735125
+      ],
+      "peak_auxiliary_bytes": null
+    },
+    {
+      "planner": "incremental",
+      "blocks": 8491,
+      "references": 20,
+      "median_seconds": 15.448009833,
+      "seconds": [
+        16.126896958,
+        15.448009833,
+        15.301275666999992
+      ],
+      "peak_auxiliary_bytes": null
+    }
+  ]
+}

@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — fix planner scalability and recovery
+
+- Accumulate interval support without rescanning blocks or retaining a quadratic
+  cache; preserve original floating-point scoring, summaries and breakpoint ties.
+- Report within-contig DP progress to flushed stderr, including target-selection
+  passes, with configurable `--progress-interval`.
+- Save validated atomic planning checkpoints; add `--checkpoint-dir`, `--resume`
+  and durable run status. Resume completed contigs after termination, reapply
+  guards/evidence, and regenerate outputs. Write FASTA/fix/graph reports atomically.
+- Clarify cluster environment checks, supported Python versions, resource
+  estimation, dependency failures, report schemas and coordinate provenance.
+- Add differential, interruption, memory-scaling tests and a reproducible planner
+  benchmark (`scripts/benchmark_fix_planner.py`).
+
 ## Unreleased — assembly investigation
 
 - Add an optional local assembly graph investigation workbench with bounded

@@ -51,6 +51,153 @@ one contig over another. Use `chromo sort` reports to identify duplicate or
 terminal overlap relationships, then use `chromo scaffold --overlap-policy` only
 when you want an explicit scaffolding-time trim.
 
+## Runtime, Progress, And Recovery
+
+Runtime depends on the **merged alignment blocks per contig**, not just assembly
+size or the total number of input rows. Repetitive assemblies and fragmented
+coords or PAF alignments can concentrate thousands of blocks in one contig.
+The planner reports each contig, its block count, and the number of transitions
+before starting. During a DP pass it reports completed/total transitions,
+percentage, and elapsed seconds to **stderr**, explicitly flushed. Updates are
+time-throttled to 30 seconds by default; use `--progress-interval 10` for more
+frequent updates. Checks occur every 4,096 transitions, so this is a target
+interval, not a real-time guarantee. Conservative mode can perform separate
+orientation and reference passes; percentages apply to the named pass, not the
+whole command. Target-selection DP passes also report progress.
+
+The incremental planner evaluates `n(n+1)/2` transitions for `n` blocks. It keeps
+per-signature support as each interval grows, eliminating repeated block scans
+and the quadratic interval cache. Working memory is O(n+s), where `s` is the
+number of distinct reference/strand signatures (reference only when orientation
+is ignored). Runtime is O(n²s), or O(n²) for a fixed reference/signature set.
+The remaining signature sum deliberately preserves the original floating-point
+addition order; incremental total sums or prefix subtraction could change
+near-tie decisions. Costs, breakpoint penalties, fewer-breakpoint ties,
+earliest-start ties, and group summaries retain their previous behavior. A
+reference with very many distinct scaffolds can still increase runtime.
+
+Do not raise `--min-segment-bp` simply to make a job finish: it changes the
+alignment evidence and potentially the biological conclusions. Profile selected
+contigs with representative **and high** block counts before estimating a
+whole-genome job. Size aligner memory separately from ChromoSort memory.
+
+Every `chromo fix` run creates `<report>.checkpoints/`, or the directory supplied
+with `--checkpoint-dir`. Keep this directory on storage that survives job exit:
+
+```bash
+mkdir -p results
+chromo fix --assembly-fasta assembly.fa --paf sample.paf --all \
+  --output-fasta results/sample.fixed.fa --report results/sample.fix.tsv \
+  --checkpoint-dir results/sample.fix.checkpoints --progress-interval 30 \
+  2>results/sample.fix.log
+
+# After interruption: use the same command, adding --resume.
+chromo fix --assembly-fasta assembly.fa --paf sample.paf --all \
+  --output-fasta results/sample.fixed.fa --report results/sample.fix.tsv \
+  --checkpoint-dir results/sample.fix.checkpoints --progress-interval 30 \
+  --resume 2>results/sample.fix.resume.log
+```
+
+Create `results/` before shell redirection. Checkpoints are atomic, checksummed
+JSON records for completed contig plans and conservative orientation decisions.
+Resume reparses inputs and validates ordered block contents, assembly contig
+length, planner parameters, implementation, and Python version before reuse;
+filenames and timestamps alone are insufficient. Changed inputs or parameters
+cause affected plans to be recomputed. Guards and read-continuity evidence are
+always reassessed, and outputs are regenerated from the current FASTA. An
+unfinished DP pass restarts from its beginning; input scanning itself is not
+checkpointed. Without `--resume`, previous runs' plans are not reused.
+
+`status.json` records `running`, `interrupted`, `failed`, or `complete`, plus the
+latest progress message, timestamp, host and PID. SIGINT/SIGTERM record an
+interruption when cleanup is possible. SIGKILL, node loss, and OOM kills cannot
+run cleanup: a stale `running` record is **not** evidence that the job is alive.
+Check scheduler state and exit code. A process lock prevents simultaneous use of
+one checkpoint directory and releases on process death; do not delete `run.lock`
+to bypass it. Use separate output and checkpoint paths for concurrent runs.
+
+The FASTA, fix report and graph report are individually replaced atomically.
+The full output bundle is not a filesystem transaction: downstream work must
+require a successful exit and `status.json` state `complete`, not merely an
+existing file. An interrupted rerun may leave older complete files or unfinished
+sidecars. Rerun with `--resume` to regenerate them. Hard kills can leave hidden
+`.tmp` files; remove these only after confirming no writer is running. Completed
+checkpoints can be deleted after validating the final bundle.
+
+## Cluster And Agent Run Contract
+
+Before submitting a large run, record the installed ChromoSort/Python versions,
+full commands, absolute input paths, alignment settings and output paths. Check
+the installed `chromo fix --help`; do not infer flags or schemas from another
+subcommand. Python must satisfy `>=3.9,<3.13` for this package version; activate a
+compatible environment or a locally available module rather than assuming a
+cluster's default interpreter or a particular module name. Fail immediately if
+any required tool is missing; do not suppress failed module loads.
+
+For shell batch scripts, use `set -euo pipefail`, check tool versions before
+expensive steps, and retain stderr. `PYTHONUNBUFFERED=1` can help other Python
+steps; ChromoSort's progress logger already flushes explicitly. Persist job IDs
+and dependencies to disk rather than relying on an agent session's background
+watch. Distinguish cancellation, failure, and success when reading terminal job
+states, and replace recorded IDs when resubmitting.
+
+On Slurm, scientific downstream jobs should require upstream success (`afterok`).
+Where supported, `--kill-on-invalid-dep=yes` cancels jobs whose dependencies can
+never succeed instead of leaving them pending forever. A separate reporting job
+can use `afterany` and inspect each upstream state; it must not interpret any
+termination as success. Verify these options against the cluster's installed
+[sbatch documentation](https://slurm.schedmd.com/sbatch.html). Use scheduler
+accounting to inspect elapsed time, exit codes and peak memory; allow measured
+headroom instead of extrapolating memory or runtime from genome size alone.
+
+For benchmark comparisons, match renamed chromosomes by **sequence content**,
+not only chromosome lengths. After successive cuts, use the AGP/component
+provenance to map intervals back to the original assembly before comparing
+breakpoint coordinates. Neither a different name nor a round-specific position
+is sufficient to establish equivalent reference or assembly coordinates.
+
+## Planner Validation And Scaling
+
+`tests/planner_reference.py` freezes the previous planner from commit `f95d193`.
+Differential tests compare exact group summaries, scores and complete plans in
+all four modes, including randomized fractional weights, large dynamic ranges,
+zero weights, signature ties and breakpoint ties. Recovery tests interrupt a
+subprocess with SIGTERM and SIGKILL, resume its completed contigs, and compare
+FASTA, TSV, AGP and component outputs with an uninterrupted run. Other tests
+exercise invalid checkpoints, input/parameter changes, guard reassessment,
+concurrent-run locking and atomic output replacement.
+
+Reproduce the microbenchmark from a source checkout:
+
+```bash
+python scripts/benchmark_fix_planner.py \
+  --sizes 128 256 512 1024 2048 4096 8491 --signatures 20 \
+  --legacy-max 256 --memory-max 1024 --repeats 3 \
+  --output results/planner-scaling.json
+```
+
+Measured on 2026-10-24 with Python 3.9.6 on macOS arm64, using 20 reference
+signatures, seed 42 and orientation ignored for this single pass:
+
+| Blocks | Previous median seconds | Incremental median seconds | Previous peak KiB | Incremental peak KiB |
+| ---: | ---: | ---: | ---: | ---: |
+| 128 | 0.284 | 0.00358 | 956 | 36 |
+| 256 | 2.118 | 0.0135 | 3,886 | 62 |
+| 512 | — | 0.0553 | — | 112 |
+| 1,024 | — | 0.217 | — | 220 |
+| 2,048 | — | 0.904 | — | — |
+| 4,096 | — | 3.557 | — | — |
+| 8,491 | — | 15.448 | — | — |
+
+Times are medians of three runs without allocation tracing, progress or
+checkpoint I/O. Memory is peak `tracemalloc` allocation during a separate planner
+call, including returned groups but excluding input construction; it is not
+whole-process RSS. Dashes mean unmeasured. Raw measurements are retained in
+`benchmarks/planner/scaling-2026-10-24.json` in the repository. Doubling blocks
+approaches 4× runtime and 2× auxiliary memory for the incremental implementation.
+The 8,491-block fixture matches a reported block count only; it is **not** the
+tester's peanut alignment or a full-pipeline runtime prediction.
+
 ## Run `chromo fix` With Selected Contigs
 
 ```bash
