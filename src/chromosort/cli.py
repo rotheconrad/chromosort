@@ -51,6 +51,7 @@ def main(argv=None):
             "reads",
             "workflow",
             "investigate",
+            "serve",
         ],
         help="Subcommand to run.",
     )
@@ -89,6 +90,9 @@ def main(argv=None):
         graph_map.main(remaining, prog="chromo graph-map")
     elif command == "reads":
         readplot.main(remaining, prog="chromo reads")
+    elif command == "serve":
+        from . import investigation
+        investigation.serve_main(remaining, prog="chromo serve")
     elif command == "investigate":
         from . import investigation
         investigation.main(remaining, prog="chromo investigate")

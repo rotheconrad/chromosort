@@ -11,6 +11,7 @@ from pathlib import Path
 import secrets
 import re
 import time
+import sys
 import uuid
 
 from ._assembly.core import Project, encode
@@ -29,7 +30,7 @@ discover_local_graphs start_local_graph_import inspect_local_graph_import
 cancel_local_graph_import set_source_context import_reference_evidence
 import_read_evidence'''.split())
 ADAPTER_OPERATIONS = frozenset(('capabilities', 'inspect_curation', 'save_finding',
-                               'list_findings', 'update_finding'))
+                               'list_findings', 'update_finding', 'review_findings'))
 LIMITATIONS = [
     'Graph connections are source assertions, not validated scaffold joins.',
     'Sequence identity and exact uniqueness within searched products do not establish genomic locus identity.',
@@ -103,6 +104,10 @@ class Investigation:
                                 'context': {**saved['context'], 'product': match.group(1)}})
                 if operation == 'inspect_project':
                     result['sources'] = [s for s in result['sources'] if s['mode'] == 'assembly']
+                    for source in result['sources']:
+                        self._decorate_source(source)
+                if operation == 'inspect_source':
+                    self._decorate_source(result)
                 return result
         if operation not in ADAPTER_OPERATIONS:
             fail('unknown_operation', 'Unsupported assembly investigation operation')
@@ -113,6 +118,24 @@ class Investigation:
                         'coordinate_convention': '0-based half-open native intervals',
                         'limitations': LIMITATIONS}
             return getattr(self, '_' + operation)(arguments)
+
+    def _decorate_source(self, source):
+        initial = self.directory / 'initialization.json'
+        if initial.exists():
+            receipt = json.loads(initial.read_text())
+            if source.get('id', source.get('source_id')) == receipt['source_id']:
+                source['source_kind'] = receipt['source_kind']
+                source['topology_available'] = receipt['topology_available']
+                if not receipt['topology_available']:
+                    source.setdefault('capabilities', {})['topology'] = False
+
+    def _review_findings(self, arguments):
+        from .investigation_review import export_review
+        allowed = {'output_dir', 'finding_ids', 'reviewer', 'decision', 'scan_dir',
+                   'event_id', 'position', 'notes', 'decisions'}
+        if set(arguments) - allowed:
+            fail('invalid_argument', 'Unknown review handoff fields')
+        return export_review(self, **arguments)
 
     def bind_curation(self, source_id, manifest, scan=None, assignments=None, decisions=None):
         """Bind checked existing curation results to the exact graph sequences.
@@ -190,6 +213,7 @@ class Investigation:
                     'source_id': source_id, 'source_revision': row['revision'],
                     'context_revision': context.card(self.engine, row)['context_revision'],
                     'manifest': str(bundle.path), 'assembly_sha256': bundle.assembly_digest,
+                    'scan_dir': str(Path(scan).resolve()) if scan else None,
                     'assignments': assignment_rows, 'decisions': decision_rows,
                     'inputs': inputs, 'coordinate_convention': '1-based closed ChromoSort review intervals',
                     'limitations': LIMITATIONS}
@@ -322,6 +346,49 @@ def main(argv=None, prog=None):
     parser.add_argument('--project', required=True, help='New/local cache directory outside Git and cloud sync')
     sub = parser.add_subparsers(dest='command', required=True)
     sub.add_parser('inspect')
+    init = sub.add_parser('init', help='Start from an assembly evaluation, manifest or original FASTA')
+    entry = init.add_mutually_exclusive_group(required=True)
+    entry.add_argument('--evaluation')
+    entry.add_argument('--manifest')
+    entry.add_argument('--assembly-fasta')
+    init.add_argument('--graph', help='Optional exact sequence-bearing contig graph')
+    init.add_argument('--sample', required=True)
+    init.add_argument('--run', required=True)
+    init.add_argument('--product', default='p_ctg')
+    init.add_argument('--producer', help='Declare hifiasm for a FASTA derived from hifiasm')
+    attach = sub.add_parser('attach-graph', help='Attach exact contig topology to a FASTA-first project')
+    attach.add_argument('--graph', required=True)
+    attach.add_argument('--producer', default='hifiasm')
+    recruit = sub.add_parser('recruit', help='Recruit bounded original FASTQ records with provenance')
+    recruit.add_argument('--fastq', required=True)
+    recruit.add_argument('--windows', required=True, help='JSON list of source-qualified native intervals')
+    recruit.add_argument('--output', required=True, help='New bundle directory')
+    recruit.add_argument('--method', choices=['map-hifi', 'exact-anchors'], default='map-hifi')
+    recruit.add_argument('--anchors', help='JSON list of exact 25-base anchor words')
+    recruit.add_argument('--names', help='JSON list of additional original read names')
+    recruit.add_argument('--threads', type=int, default=1)
+    recruit.add_argument('--max-reads', type=int, default=10000)
+    recruit.add_argument('--max-bases', type=int, default=50000000)
+    recruit.add_argument('--min-mapq', type=int, default=0)
+    recruit.add_argument('--min-overlap', type=int, default=1)
+    recruit.add_argument('--timeout', type=int, default=86400)
+    recruit.add_argument('--read-paf')
+    recruit.add_argument('--paf-manifest', help='Prior recruitment manifest binding reused PAF/FASTQ/targets')
+    recruit.add_argument('--unitig-source', help='Attach evidence immediately to this compatible unitig source')
+    reads = sub.add_parser('attach-reads', help='Attach a recruited bundle after adding a unitig source')
+    reads.add_argument('--bundle', required=True)
+    reads.add_argument('--unitig-source', required=True)
+    reads.add_argument('--source', help='Explicit exact contig source after verified graph attachment')
+    review = sub.add_parser('review', help='Export findings and explicit decisions for reviewed curation')
+    review.add_argument('--findings', nargs='+', required=True)
+    review.add_argument('--reviewer', required=True)
+    review.add_argument('--notes', required=True)
+    review.add_argument('--decision', choices=['defer', 'reject', 'accept', 'refine'], default='defer')
+    review.add_argument('--event-id')
+    review.add_argument('--position', type=int)
+    review.add_argument('--scan-dir')
+    review.add_argument('--decisions', help='Previously reviewed decision table to accumulate decisions')
+    review.add_argument('--output-dir', required=True)
     imp = sub.add_parser('import', help='Index HiFiASM files/folders under explicit sample/run identity')
     imp.add_argument('paths', nargs='+')
     imp.add_argument('--sample', required=True)
@@ -345,12 +412,20 @@ def main(argv=None, prog=None):
     export.add_argument('--output', required=True)
     args = parser.parse_args(argv)
     project = Investigation(args.project)
+    def progress(value):
+        print(json.dumps({'progress': value}), file=sys.stderr, flush=True)
     try:
         if args.command == 'serve':
             from .investigation_server import make_server
             from urllib.parse import urlencode
             token = secrets.token_urlsafe(32)
             server = make_server(project, token, args.port)
+            if not args.source:
+                for name in ('active-source.json', 'initialization.json'):
+                    path = project.directory / name
+                    if path.exists():
+                        args.source = json.loads(path.read_text())['source_id']
+                        break
             fragment = {'token': token, **{k: getattr(args, k) for k in ('source', 'contig', 'event') if getattr(args, k)}}
             print('http://127.0.0.1:%d/#%s' % (server.server_port, urlencode(fragment)), flush=True)
             try:
@@ -360,7 +435,30 @@ def main(argv=None, prog=None):
             finally:
                 server.server_close()
             return
-        if args.command == 'import':
+        if args.command == 'init':
+            from .investigation_setup import initialize
+            result = initialize(project, evaluation=args.evaluation, manifest=args.manifest,
+                assembly_fasta=args.assembly_fasta, graph=args.graph, sample=args.sample,
+                run=args.run, product=args.product, producer=args.producer, progress=progress)
+        elif args.command == 'attach-graph':
+            from .investigation_setup import attach_graph
+            result = attach_graph(project, args.graph, producer=args.producer, progress=progress)
+        elif args.command == 'recruit':
+            from .investigation_recruit import recruit_reads
+            result = recruit_reads(project, args.fastq, args.output, json.loads(Path(args.windows).read_text()),
+                method=args.method, anchors=json.loads(Path(args.anchors).read_text()) if args.anchors else None,
+                names=json.loads(Path(args.names).read_text()) if args.names else None,
+                threads=args.threads, max_reads=args.max_reads, max_bases=args.max_bases,
+                min_mapq=args.min_mapq, min_overlap=args.min_overlap, read_paf=args.read_paf,
+                paf_manifest=args.paf_manifest, unitig_source_id=args.unitig_source, timeout=args.timeout, progress=progress)
+        elif args.command == 'attach-reads':
+            from .investigation_recruit import attach_recruited_reads
+            result = attach_recruited_reads(project, args.bundle, args.unitig_source, source_id=args.source)
+        elif args.command == 'review':
+            result = project.call('review_findings', dict(output_dir=args.output_dir, finding_ids=args.findings,
+                reviewer=args.reviewer, notes=args.notes, decision=args.decision, scan_dir=args.scan_dir,
+                event_id=args.event_id, position=args.position, decisions=args.decisions))
+        elif args.command == 'import':
             declared = {'sample_id': args.sample, 'assembly_run_id': args.run, 'producer': 'hifiasm'}
             if args.product:
                 declared['product'] = args.product
@@ -391,3 +489,19 @@ def main(argv=None, prog=None):
             raise SystemExit(1)
     finally:
         project.close()
+
+
+def serve_main(argv=None, prog=None):
+    """Top-level serve convenience; shares the investigation server and storage."""
+    parser = argparse.ArgumentParser(prog=prog, description='Serve an initialized local assembly investigation.')
+    parser.add_argument('--project', required=True)
+    parser.add_argument('--port', type=int, default=0)
+    parser.add_argument('--source')
+    parser.add_argument('--contig')
+    parser.add_argument('--event')
+    args = parser.parse_args(argv)
+    command = ['--project', args.project, 'serve', '--port', str(args.port)]
+    for key in ('source', 'contig', 'event'):
+        if getattr(args, key):
+            command += ['--' + key, getattr(args, key)]
+    return main(command, prog='chromo investigate')

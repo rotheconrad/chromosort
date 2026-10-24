@@ -258,8 +258,8 @@ def classify(name, sequence, quality, allele):
 
 
 def _validate_scope(windows, binding):
-    if not isinstance(windows, list) or len(windows) != 2:
-        fail('invalid_argument', 'Recruitment windows must identify both bound sources')
+    if not isinstance(windows, list) or len(windows) not in (1, 2):
+        fail('invalid_argument', 'Recruitment windows must identify the primary source and optionally the unitig source')
     seen = set()
     for row in windows:
         if not isinstance(row, dict) or row.get('source_id') not in (binding['source_id'], binding['unitig_source_id']):
@@ -270,8 +270,8 @@ def _validate_scope(windows, binding):
         _text(row.get('segment'), 'recruitment segment', 256)
         if type(row.get('start')) is not int or type(row.get('end')) is not int or not 0 <= row['start'] < row['end'] <= 10**15:
             fail('invalid_argument', 'Invalid recruitment interval')
-    if len(seen) != 2:
-        fail('invalid_argument', 'Recruitment windows must identify each source once')
+    if len(seen) != len(windows) or binding['source_id'] not in seen:
+        fail('invalid_argument', 'Recruitment windows must identify the primary source once and each source at most once')
 
 
 def _validate_provenance(provenance, binding):
@@ -360,7 +360,10 @@ def query(project, args, *, inspect_read=None):
         if scope is not None:
             _validate_scope(scope, binding)
             for row in allele['rows'][:2]:
-                window = next(item for item in scope if item['source_id'] == row['source_id'])
+                window = next((item for item in scope if item['source_id'] == row['source_id']), None)
+                if window is None:
+                    result['limitations'] = result['limitations'] + ['The unitig is a sequence hypothesis within a primary-contig-recruited subset; these reads do not establish unitig coverage or unique origin.']
+                    continue
                 if row['segment'] != window['segment'] or row['orientation'] != window['orientation'] or row['start'] < window['start'] or row['end'] > window['end']:
                     result.update(status='outside_recruitment_scope', readset=readset, message='The complete expanded hypothesis interval is outside the declared recruitment window or orientation. Import reads covering this region before interpreting support.')
                     return result

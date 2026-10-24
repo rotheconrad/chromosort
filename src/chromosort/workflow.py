@@ -294,6 +294,17 @@ def propose_edit(args):
 
 def apply(args):
     scan_path, record, bundle = load_scan(args.scan_dir)
+    investigation_review = None
+    if getattr(args, 'investigation_review', None):
+        from .investigation_review import validate_handoff
+        investigation_review = validate_handoff(args.investigation_review, scan_path, args.decisions)
+    def recheck_investigation_review():
+        if investigation_review:
+            # A handoff freezes reviewed evidence and decisions. Recheck after
+            # parsing/planning and immediately before applying sequence edits.
+            check_digest(args.investigation_review, investigation_review['sha256'], 'investigation handoff')
+            validate_handoff(args.investigation_review, scan_path, args.decisions)
+
     rows = read_decisions(args.decisions)
     proposals = {r["event_id"]: r for r in record["proposals"]}
     if {r["event_id"] for r in rows} != set(proposals):
@@ -338,6 +349,7 @@ def apply(args):
         "action": row["action"], "start": int(row["start"]), "end": int(row["end"]),
         "decision": row["decision"], "outcome": row["action"] + "_requested" if row["decision"] == "accept" else "retained_" + row["decision"],
         "reviewer": row["reviewer"], "notes": row["notes"]} for row in edits)
+    recheck_investigation_review()
     out = Path(args.output_dir).resolve()
     if out.exists() and any(out.iterdir()):
         raise ValueError("Choose a new apply directory to preserve the existing audit record")
@@ -352,6 +364,7 @@ def apply(args):
     figures = repairs.write_edit_review(out, edits, bundle, record["parameters"]) if edits else []
     plan = {"schema": "chromosort-reviewed-plan-v1", "chromosort_version": __version__,
         "scan": file_record(scan_path), "decisions": file_record(args.decisions),
+        "investigation_review": investigation_review,
         "reviewed_edits": file_record(args.reviewed_edits) if args.reviewed_edits else None,
         "inputs": bundle.input_records(), "recipe": file_record(out / "recipe.json"),
         "outcomes": outcomes, "figures": figures,
@@ -359,6 +372,7 @@ def apply(args):
     write_json(out / "plan.json", plan)
     if args.plan_only:
         return out / "recipe.json"
+    recheck_investigation_review()
     fasta = out / "reviewed.fa"
     manual.main(["apply", "--recipe", str(out / "recipe.json"), "--assembly-fasta", str(bundle.assembly),
                  "-o", str(fasta), "--report", str(out / "edits.tsv")])
@@ -374,6 +388,7 @@ def apply(args):
         "scan": file_record(scan_path), "decisions": file_record(args.decisions),
         "assembly": file_record(bundle.assembly), "recipe": file_record(out / "recipe.json"),
         "plan": file_record(out / "plan.json"), "reviewed_edits": plan["reviewed_edits"],
+        "investigation_review": investigation_review,
         "decision_outcomes": outcomes,
         "output": file_record(fasta), "agp": file_record(str(fasta) + ".agp"),
         "accounting": accounting, "state": "requires_fresh_alignments_and_validation",
@@ -466,6 +481,7 @@ def main(argv=None, prog=None):
     apply_parser.add_argument("--decisions", required=True)
     apply_parser.add_argument("--output-dir", required=True)
     apply_parser.add_argument("--reviewed-edits", help="Explicit native reverse/cut edits linked to this scan; pending edits are rejected.")
+    apply_parser.add_argument("--investigation-review", help="Checked investigation handoff.json binding saved evidence to these exact scan decisions.")
     apply_parser.add_argument("--plan-only", action="store_true", help="Write the complete reviewed recipe and evidence preview without a FASTA.")
     edit_parser = commands.add_parser("edit", help="Prepare one pending explicit interval edit and native boundary panels; makes no sequence change.")
     edit_parser.add_argument("--scan-dir", required=True)

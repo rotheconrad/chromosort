@@ -68,6 +68,7 @@
     for(const {a,b,count} of groups.values()){const pa=ports(a.name,a.side),pb=ports(b.name,b.side);if(!pa||!pb)continue;const bow=Math.min(pa.x,pb.x)-45;svg+=`<path d="M${pa.x},${pa.y} C${bow},${pa.y} ${bow},${pb.y} ${pb.x},${pb.y}" fill="none" stroke="#a2b8b8" stroke-width="1.6"><title>${esc(a.name+' '+a.side+' ↔ '+b.name+' '+b.side+'; '+count+' original records')}</title></path>`;}
     for(const n of nodes){const p=positions.get(n.id),active=n.id===state.node;svg+=`<g class="node" tabindex="0" role="button" data-node="${esc(n.id)}" aria-label="Investigate ${esc(n.id)}"><text x="8" y="${p.y+14}" font-size="13" fill="#173e43">${esc(n.id)}</text><text x="8" y="${p.y+30}" font-size="10" fill="#617b80">${Number(n.length||0).toLocaleString()} bp · ${n.sequence_available?'sequence':'no sequence'}</text><rect x="${p.x}" y="${p.y}" width="${p.width}" height="20" rx="4" fill="${active?'#087e84':'#d9e8e5'}" stroke="${active?'#087e84':'#b0c7c2'}"/><text x="${p.x+6}" y="${p.y+14}" font-size="11" fill="${active?'white':'#173e43'}">${reverse?'R':'L'}</text><text x="${p.x+p.width-15}" y="${p.y+14}" font-size="11" fill="${active?'white':'#173e43'}">${reverse?'L':'R'}</text><text x="${p.x+p.width/2}" y="${p.y+14}" text-anchor="middle" font-size="16" fill="${active?'white':'#173e43'}">${reverse?'← −':' + →'}</text></g>`;}
     $('graph').innerHTML=svg+'</svg>';$('graph-note').textContent=`${nodes.length} displayed nodes; ${groups.size} physical end connections. ${graph.completeness} view. Bar lengths use square-root scaling. Reciprocal records grouped by native endpoint pair.`;
+    if(currentSource()?.topology_available===false)$('graph-note').textContent='FASTA sequence only: topology has not been attached. Zero displayed connections does not establish that this contig is disconnected. Use chromo investigate attach-graph to add verified topology.';
     $('graph').querySelectorAll('[data-node]').forEach(el=>{const act=()=>selectNode(el.dataset.node);el.onclick=act;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act();}};});
   }
   async function rail() {
@@ -85,10 +86,11 @@
         $('navigation').innerHTML=(r.decisions||[]).map(d=>`<div class="nav-card"><button data-seed="${esc(d.target)}" data-event="${esc(d.event_id)}">${esc(d.target)}</button><span class="badge">${esc(d.decision||'pending')}</span><div>${esc(d.action)} · ${esc(d.reason)}</div></div>`).join('')||'<p class="muted">No workflow decisions are bound. Launch with a checked ChromoSort manifest and scan.</p>';
       }else{
         const r=await api('list_findings');if(epoch!==state.epoch||request!==state.railRequest)return;state.findings=r.findings||r;
-        $('navigation').innerHTML=state.findings.map((f,i)=>`<div class="nav-card"><button data-finding="${i}">${esc(f.title)}</button><span class="badge">${esc(f.kind)} · ${esc(f.status||'saved')}</span><div class="muted">${esc(f.notes)}</div>${f.kind==='proposal'?`<button class="withdraw" data-withdraw="${i}">${f.status==='withdrawn'?'Restore pending':'Withdraw proposal'}</button>`:''}</div>`).join('')||'<p class="muted">No saved findings yet.</p>';
+        $('navigation').innerHTML=state.findings.map((f,i)=>`<div class="nav-card"><button data-finding="${i}">${esc(f.title)}</button><span class="badge">${esc(f.kind)} · ${esc(f.status||'saved')}</span><div class="muted">${esc(f.notes)}</div><button data-review-finding="${i}" ${f.status==='withdrawn'?'disabled':''}>Review finding</button>${f.kind==='proposal'?`<button class="withdraw" data-withdraw="${i}">${f.status==='withdrawn'?'Restore pending':'Withdraw proposal'}</button>`:''}</div>`).join('')||'<p class="muted">No saved findings yet.</p>';
       }
       $('navigation').querySelectorAll('[data-seed]').forEach(b=>b.onclick=()=>{if(b.dataset.event&&state.curation.source_id){state.source=state.curation.source_id;$('source').value=state.source;}selectNode(b.dataset.seed,{event:b.dataset.event});});
       $('navigation').querySelectorAll('[data-finding]').forEach(b=>b.onclick=()=>restoreFinding(state.findings[Number(b.dataset.finding)]));
+      $('navigation').querySelectorAll('[data-review-finding]').forEach(b=>b.onclick=safe(()=>openReview(state.findings[Number(b.dataset.reviewFinding)])));
       $('navigation').querySelectorAll('[data-withdraw]').forEach(b=>b.onclick=async()=>{const f=state.findings[Number(b.dataset.withdraw)];try{await api('update_finding',{id:f.id,expected_revision:f.revision,status:f.status==='withdrawn'?'pending':'withdrawn'});await rail();}catch(e){message(e.message,true);}});
     }catch(e){if(epoch===state.epoch){$('navigation').innerHTML='<p class="muted">'+esc(e.message)+'</p>';}}
   }
@@ -275,6 +277,37 @@
   async function customQuery(op,args){const epoch=state.epoch,request=++state.request;message('Inspecting original read context…');try{const r=await api(op,args);if(epoch!==state.epoch||request!==state.request)return;state.result={operation:op,arguments:args,result:r};state.evidence.push(state.result);state.evidence=state.evidence.slice(-8);renderResult(op,r);message('Original sequence context ready.');}catch(e){if(epoch===state.epoch&&request===state.request)message(e.message,true);}}
   function download(name,value,type='application/json'){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([typeof value==='string'?value:JSON.stringify(value,null,2)],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   async function saveFinding(){const title=$('finding-title').value.trim(),notes=$('finding-notes').value.trim(),kind=$('finding-kind').value;if(!title||!notes||!state.node){message('Select a contig and enter a title and rationale.',true);return;}try{await api('save_finding',{title,notes,kind,selection:selection(),evidence:state.evidence,...(kind==='proposal'?{proposal:{action:$('proposal-action').value,decision:'pending',intervals:state.intervals}}:{})});$('save').close();message('Saved evidence with source provenance. No sequence edit was applied.');state.rail='findings';await rail();}catch(e){message(e.message,true);}}
+  let reviewedFinding=null;
+  async function openReview(finding){
+    const curation=await api('inspect_curation');reviewedFinding=finding;
+    const bound=curation.status==='ready'&&curation.source_id===finding.selection.source_id;
+    const events=bound?(curation.decisions||[]).filter(row=>finding.selection.node_ids.includes(row.target)):[];
+    $('review-finding').textContent=finding.title+' · '+finding.id+' · saved revision '+finding.revision;
+    $('review-decision').value='defer';$('review-notes').value='';$('review-output').value='';$('review-result').textContent='';
+    $('review-scan').value=bound?(curation.scan_dir||''):'';
+    $('review-event').value=$('review-scan').value?(finding.selection.event_id||(events.length===1?events[0].event_id:'')):'';
+    $('review-position').value='';$('review-position').disabled=true;$('review-decisions').value='';$('review').showModal();
+  }
+  async function exportReview(){
+    const args={output_dir:$('review-output').value.trim(),finding_ids:[reviewedFinding?.id],reviewer:$('review-reviewer').value.trim(),decision:$('review-decision').value,notes:$('review-notes').value.trim()};
+    if(!reviewedFinding||!args.output_dir||!args.reviewer||!args.notes){$('review-result').textContent='Enter a reviewer, rationale and new output directory.';return;}
+    if($('review-scan').value.trim())args.scan_dir=$('review-scan').value.trim();
+    if($('review-event').value.trim())args.event_id=$('review-event').value.trim();
+    if($('review-decisions').value.trim())args.decisions=$('review-decisions').value.trim();
+    if(args.decision==='refine'){
+      args.position=Number($('review-position').value);
+      if(!Number.isSafeInteger(args.position)||args.position<1){$('review-result').textContent='Enter an integer native cut boundary inside the contig.';return;}
+    }
+    if(!args.scan_dir&&(args.decision!=='defer'||args.event_id||args.decisions)){$('review-result').textContent='A checked scan directory is required for an event decision. Clear the event ID and previous decisions to export an unresolved defer review.';return;}
+    $('review-export').disabled=true;$('review-result').textContent='Validating source identities and exporting review…';
+    try{
+      const result=await api('review_findings',args);
+      const quote=value=>"'"+String(value).replace(/'/g,"'\\''")+"'";
+      const commands=(result.commands||[]).map(command=>command.map(quote).join(' ')).join('\n\n');
+      $('review-result').innerHTML='<p>Review exported to '+esc(args.output_dir)+'. No sequence changed.</p>'+(result.pending_event_count?'<p class="badge warn">'+esc(result.pending_event_count)+' other scan event(s) remain pending. Review them and export a new handoff before apply.</p>':'')+(commands?'<p>Review the exported plan before explicit application. Run these commands separately:</p><pre>'+esc(commands)+'</pre>':'<p>Evidence remains unresolved. No executable curation decision was exported.</p>');
+      message('Saved explicit investigation review; no sequence edit was applied.');
+    }catch(error){$('review-result').textContent=error.message;}finally{$('review-export').disabled=false;}
+  }
   const safe=fn=>async(...args)=>{try{await fn(...args);}catch(e){message(e.message,true);}};
   $('source').onchange=safe(async()=>{invalidate();state.source=$('source').value;state.overviewGroup=null;state.overviewOffset=0;state.node='';state.intervals=[];state.event=null;state.graph=null;$('graph').innerHTML='';header();renderControls();await rail();});
   $('locate').onsubmit=e=>{e.preventDefault();selectNode($('seed').value.trim());};
@@ -297,6 +330,7 @@
   $('import-reference').onclick=safe(async()=>{await api('import_reference_evidence',{source_id:state.source,directory:$('reference-directory').value.trim()});invalidate();message('Reference evidence imported.');await rail();});
   $('import-reads').onclick=safe(async()=>{await api('import_read_evidence',{...binding(),directory:$('reads-directory').value.trim()});invalidate();message('Original reads imported with exact source binding.');});
   $('save-open').onclick=()=>{$('finding-title').value=state.node?'Investigation of '+state.node:'';$('save').showModal();};$('save-finding').onclick=saveFinding;
+  $('review-decision').onchange=()=>{$('review-position').disabled=$('review-decision').value!=='refine';};$('review-export').onclick=exportReview;
   $('export').onclick=safe(async()=>{const findings=[];let offset=0;while(true){const r=await api('list_findings',{offset,limit:100});findings.push(...r.findings);if(!r.truncated)break;if(!r.findings.length)throw new Error('Finding pagination returned an empty incomplete page.');offset+=r.findings.length;}download('chromosort-investigation-findings.json',{findings,truncated:false});});
   $('result-export').onclick=()=>{if(state.result)download('chromosort-'+state.result.operation+'.json',state.result);else message('Run an evidence query first.',true);};
   $('popout').onclick=()=>{if(!state.result){message('Run an evidence query first.',true);return;}const pop=window.open('','_blank','width=1100,height=800');if(!pop){message('Allow popups for this local workspace to open the evidence snapshot.',true);return;}pop.document.write('<!doctype html><html><head><meta charset="utf-8"><title>ChromoSort evidence snapshot</title><link rel="stylesheet" href="'+esc(new URL('style.css',location.href).href)+'"></head><body style="padding:24px"><h1>'+esc(state.node)+'</h1><p>Frozen evidence snapshot · source revision '+esc(currentSource()?.revision)+'. Export the result for complete provenance.</p>'+$('evidence').innerHTML+'</body></html>');pop.document.close();};
@@ -315,6 +349,6 @@
       const start=Number(launch.get('start')),end=Number(launch.get('end'));
       const intervals=launch.has('start')&&launch.has('end')&&Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&end>start?[{source_id:state.source,segment:launch.get('contig'),start,end,orientation:launch.get('orientation')==='-'?'-':'+'}]:undefined;
       await selectNode(launch.get('contig'),{event:launch.get('event'),intervals});
-    }else message(state.sources.length?'Choose a contig or an existing curation decision.':'Import HiFiASM graph sources to begin.');
+    }else message(state.sources.length?'Choose a contig or open the Decisions queue from your assembly evaluation.':'Start with chromo eval assembly, then chromo investigate init --evaluation. A graph can be attached later.');
   })();
 })();

@@ -1130,7 +1130,7 @@ def main(argv: Optional[Sequence[str]] = None, prog: Optional[str] = None):
     parser.add_argument(
         "mode",
         nargs="?",
-        choices=["fix", "scaffold", "gapfill", "all"],
+        choices=["assembly", "fix", "scaffold", "gapfill", "all"],
         help="Review table mode to run.",
     )
     if not argv or argv[0] in {"-h", "--help"}:
@@ -1140,7 +1140,10 @@ def main(argv: Optional[Sequence[str]] = None, prog: Optional[str] = None):
     mode = argv[0]
     remaining = argv[1:]
     try:
-        if mode == "fix":
+        if mode == "assembly":
+            from . import assembly_eval
+            assembly_eval.main(remaining, prog=f"{prog} assembly" if prog else None)
+        elif mode == "fix":
             run_fix(parse_fix_args(remaining, prog=f"{prog} fix" if prog else None))
         elif mode == "scaffold":
             run_scaffold(parse_scaffold_args(remaining, prog=f"{prog} scaffold" if prog else None))

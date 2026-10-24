@@ -22,6 +22,7 @@ smoke:
 	$(CHROMO) --help
 	$(CHROMO) sort --help
 	$(CHROMO) clean --help
+	$(CHROMO) eval assembly --help
 	$(CHROMO) eval all --help
 	$(CHROMO) fix --help
 	$(CHROMO) cut --help
@@ -34,6 +35,7 @@ smoke:
 	$(CHROMO) reads --help
 	$(CHROMO) workflow --help
 	$(CHROMO) investigate --help
+	$(CHROMO) serve --help
 
 diff-check:
 	git diff --check
