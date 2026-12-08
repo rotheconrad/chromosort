@@ -1,5 +1,7 @@
 # ChromoSort
 
+*This repo is under active development, is not yet finished or peer reviewed, and may still contain bugs or errors. It does some cool things but pay attention and check its work.*
+
 **ChromoSort makes expert assembly decisions inspectable, editable, and reproducible, with the figures and provenance needed to explain them.**
 
 ChromoSort combines reference-guided assembly evaluation with graph, unitig and original-read investigation. Start from the original FASTA, preserve competing sequence representations, and inspect suspicious placements before choosing reviewed cuts, reversals, sorting, scaffolding or graph-supported gap fills. FASTA-changing outputs carry AGP provenance sidecars.
